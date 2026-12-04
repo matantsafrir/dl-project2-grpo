@@ -1,0 +1,16 @@
+# Configs
+
+Each YAML only lists what differs from the defaults in `src/arith_rl/config.py`
+(the defaults reproduce the starter-kit baseline). Any field can be overridden on
+the command line: `--set grpo.beta=0.0 lora.r=4 run.name=beta0_r4`.
+
+| config | purpose |
+|---|---|
+| `smoke.yaml` | 5-step pipeline check; run after any infrastructure change |
+| `default.yaml` | all defaults (starter training + greedy 1.0); base for `--set` experiments |
+| `baseline.yaml` | exact starter-kit GRPO baseline incl. its 1.1 decoding (report comparison only) |
+
+Decoding: every config uses `eval.repetition_penalty: 1.0` (pure greedy) unless it says otherwise.
+Only `baseline.yaml` pins the starter's 1.1, so **don't copy `baseline.yaml`** as a template.
+
+Naming: one file per experiment, `run.name` = file stem. Record every run in `EXPERIMENTS.md`.

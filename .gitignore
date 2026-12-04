@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.DS_Store
+.ipynb_checkpoints/
+
+# course originals kept locally (data/ is the canonical copy; PDF is course material)
+*.zip
+project2_data/
+project2.pdf
+
+# run outputs: commit the final run explicitly (git add -f runs/<final>/adapter ...)
+runs/*
+!runs/.gitkeep
+logs/*
+!logs/.gitkeep
+preds/
+wandb/

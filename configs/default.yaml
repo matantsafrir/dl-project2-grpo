@@ -1,0 +1,7 @@
+# All defaults: starter-kit training setup + pure greedy decoding (repetition_penalty 1.0).
+# Use this as the base for quick command-line experiments:
+#   sbatch slurm/train.sbatch configs/default.yaml run.name=beta0 grpo.beta=0.0
+run:
+  name: default
+eval:
+  every_steps: 25

@@ -1,0 +1,14 @@
+# !! Do NOT copy this file as a template for new experiments: it pins the starter's
+# !! repetition penalty (1.1). Start new configs from scratch (only list what changes).
+#
+# Starter-kit GRPO baseline, reproduced exactly (all values are the defaults in
+# src/arith_rl/config.py): LoRA r=8/alpha=16 on q,v (540,672 params), G=4,
+# temperature 0.9, beta 0.02, lr 2e-5, 150 steps x 2 prompts, 64 completion tokens,
+# starter prompt + reward, greedy eval with 64 tokens and the model-default
+# repetition penalty (1.1, pinned below because our default is 1.0).
+# Only addition: greedy validation every 25 steps (does not change training).
+run:
+  name: baseline
+eval:
+  every_steps: 25
+  repetition_penalty: null   # starter behaviour: inherit Qwen's 1.1

@@ -1,0 +1,10 @@
+# Pipeline check (~ a few minutes): 5 GRPO steps, validation on 32 rows at steps 0 and 5.
+# Verifies loading, generation, rewards, backward, checkpointing, logging and final eval.
+run:
+  name: smoke
+grpo:
+  steps: 5
+  logging_steps: 1
+eval:
+  every_steps: 5
+  limit: 32

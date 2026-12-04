@@ -8,3 +8,5 @@ grpo:
 eval:
   every_steps: 5
   limit: 32
+wandb:
+  group: smoke

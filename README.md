@@ -23,10 +23,12 @@ scripts/
   predict.py         EXACT INFERENCE SCRIPT (validation metrics or Kaggle submission)
   lora_budget.py     parameter counts for LoRA configurations
   collect_results.py aggregate all runs into results/summary.csv
+  compare_evals.py   table of evaluation metrics files (*.metrics.json)
   download_model.py  pre-cache the base model (HPC login node)
 configs/             one YAML per experiment (see configs/README.md)
 slurm/               NYU HPC environment setup and job scripts
-notebooks/           analysis.ipynb: curves, accuracies, examples, run comparison
+experiments/         one bash script per experiment (see EXPERIMENTS.md)
+notebooks/           run_on_hpc.ipynb: OOD launcher · analysis.ipynb: curves, accuracies, examples
 tests/               CPU-only tests (python tests/run_tests.py)
 data/                train / validation / test CSVs (from the course)
 project2_starterkit/ original starter kit, kept unmodified for reference and as the test oracle
@@ -74,6 +76,12 @@ sbatch slurm/predict.sbatch submissions/<name> --adapter runs/<run>/adapter --da
 # summary table of all runs
 python scripts/collect_results.py
 ```
+
+**Experiments** are bash scripts in `experiments/` (documented in `EXPERIMENTS.md`):
+`00_smoke.sh` (pipeline check), `01_base_model.sh`, `02_baseline_vs_easy_wins.sh`. Run them with
+`sbatch slurm/run.sbatch bash experiments/<script>.sh`, directly in a GPU shell, or from OOD Jupyter
+with `notebooks/run_on_hpc.ipynb` (starts the scripts in the background and monitors them).
+`python scripts/compare_evals.py results/<exp>` prints a comparison table.
 
 Inside an interactive GPU session (OOD Jupyter terminal, or a notebook cell with `!`), the same commands run
 directly: `python scripts/train.py --config ...`, `python scripts/predict.py ...`.

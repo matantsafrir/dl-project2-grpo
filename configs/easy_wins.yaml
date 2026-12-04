@@ -1,0 +1,15 @@
+# Experiment 2: the supplied baseline + "easy wins". Same seed, LoRA (q,v r8), reward and
+# prompt as baseline.yaml; changes:
+#   - 900 steps = one full pass over the 1,800 training questions (baseline: 150 steps = 1/6 pass)
+#   - 128 completion tokens in training and evaluation (baseline: 64; rule cap: 128)
+#   - pure greedy decoding, repetition_penalty 1.0 (default; baseline: Qwen's 1.1)
+run:
+  name: easy_wins
+grpo:
+  steps: 900
+  max_completion_length: 128
+eval:
+  every_steps: 100     # each check is a full 300-question generation pass
+  max_new_tokens: 128
+wandb:
+  group: exp02_baseline_vs_easy_wins

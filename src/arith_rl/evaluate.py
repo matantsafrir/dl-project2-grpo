@@ -108,6 +108,27 @@ def format_summary(s, title=''):
     return '\n'.join(lines)
 
 
+def flat_metrics(s, prefix):
+    """Flatten a summary into scalars for W&B: <prefix>/accuracy, <prefix>/easy, <prefix>/tpl/N * N - N, ..."""
+    out = {f'{prefix}/invalid_rate': s['invalid_rate'], f'{prefix}/truncated_rate': s['truncated_rate'],
+           f'{prefix}/mean_tokens': s['mean_tokens']}
+    if 'accuracy' in s:
+        out[f'{prefix}/accuracy'] = s['accuracy']
+        out.update({f'{prefix}/{k}': v['acc'] for k, v in s['by_difficulty'].items()})
+        out.update({f'{prefix}/tpl/{k}': v['acc'] for k, v in s['by_template'].items()})
+    return out
+
+
+RECORD_COLUMNS = ['id', 'expression', 'difficulty', 'template', 'answer', 'prediction', 'correct', 'format',
+                  'num_tokens', 'truncated', 'completion']
+
+
+def wandb_table(records):
+    import wandb
+    cols = [c for c in RECORD_COLUMNS if c in records[0]]
+    return wandb.Table(columns=cols, data=[[r[c] for c in cols] for r in records])
+
+
 def write_outputs(records, summary, out_prefix):
     """Writes <prefix>.csv (id,answer: Kaggle format), <prefix>.jsonl (traces), <prefix>.metrics.json."""
     out_prefix = Path(out_prefix)

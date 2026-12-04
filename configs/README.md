@@ -8,6 +8,7 @@ the command line: `--set grpo.beta=0.0 lora.r=4 run.name=beta0_r4`.
 |---|---|
 | `smoke.yaml` | 5-step pipeline check; run after any infrastructure change |
 | `default.yaml` | all defaults (starter training + greedy 1.0); base for `--set` experiments |
+| `easy_wins.yaml` | exp02: baseline + one full pass (900 steps) + 128 completion tokens + greedy 1.0 |
 | `baseline.yaml` | exact starter-kit GRPO baseline incl. its 1.1 decoding (report comparison only) |
 
 Decoding: every config uses `eval.repetition_penalty: 1.0` (pure greedy) unless it says otherwise.

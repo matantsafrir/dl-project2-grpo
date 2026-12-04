@@ -23,20 +23,11 @@ import time
 
 from .config import save_config
 from .data import load_rows, order, resolve, select
-from .evaluate import evaluate, format_summary, write_outputs
+from .evaluate import evaluate, flat_metrics, format_summary, wandb_table, write_outputs
 from .model import apply_lora, load_base
 from .prompts import get_template, validate_template
 from .rewards import get_rewards
 from .utils import REPO_ROOT, environment, inference_meta, make_run_dir, save_adapter, write_json
-
-
-def _wandb_metrics(s, prefix):
-    """Flatten a metrics summary into W&B scalars: <prefix>/accuracy, <prefix>/easy, <prefix>/tpl/N * N - N, ..."""
-    out = {f'{prefix}/accuracy': s['accuracy'], f'{prefix}/invalid_rate': s['invalid_rate'],
-           f'{prefix}/truncated_rate': s['truncated_rate'], f'{prefix}/mean_tokens': s['mean_tokens']}
-    out.update({f'{prefix}/{k}': v['acc'] for k, v in s['by_difficulty'].items()})
-    out.update({f'{prefix}/tpl/{k}': v['acc'] for k, v in s['by_template'].items()})
-    return out
 
 
 def _init_wandb(cfg, run_dir, n_params, extra):
@@ -70,7 +61,7 @@ def _validation_callback(cfg, tok, template, val_rows, run_dir, meta, wandb_run)
             with open(run_dir / 'val_history.jsonl', 'a') as f:
                 f.write(json.dumps(entry) + '\n')
             if wandb_run is not None:
-                wandb_run.log({**_wandb_metrics(s, 'val'), 'train/global_step': step})
+                wandb_run.log({**flat_metrics(s, 'val'), 'train/global_step': step})
             if cfg.eval.save_checkpoints and step > 0:
                 save_adapter(model, tok, run_dir / 'checkpoints' / f'step_{step:05d}', meta)
             if step > 0 and (self.best is None or s['accuracy'] > self.best['accuracy']):
@@ -164,6 +155,7 @@ def train(cfg):
     val_rows = load_rows(resolve(cfg.data.val_path, REPO_ROOT))
     records, s = evaluate(trainer.model, tok, template, val_rows, cfg.eval.max_new_tokens, cfg.eval.batch_size,
                           cfg.eval.repetition_penalty)
+    s['inference'] = {**meta, 'adapter': str(run_dir / 'adapter'), 'decoding_overridden': False}
     write_outputs(records, s, run_dir / 'eval' / 'validation_final')
     print(format_summary(s, 'validation (final adapter)'))
 
@@ -176,14 +168,10 @@ def train(cfg):
     print(json.dumps(stats, indent=2))
 
     if wandb_run is not None:
-        import wandb
-        wandb_run.summary.update({**_wandb_metrics(s, 'final_val'), **{k: v for k, v in stats.items() if k != 'wandb_url'}})
+        wandb_run.summary.update({**flat_metrics(s, 'final_val'), **{k: v for k, v in stats.items() if k != 'wandb_url'}})
         best = json.loads((run_dir / 'best.json').read_text()) if (run_dir / 'best.json').exists() else None
         if best:
             wandb_run.summary.update({'best_val/accuracy': best['accuracy'], 'best_val/step': best['step']})
-        cols = ['id', 'expression', 'difficulty', 'template', 'answer', 'prediction', 'correct', 'format',
-                'num_tokens', 'truncated', 'completion']
-        wandb_run.log({'final_val/predictions': wandb.Table(columns=cols, data=[[r[c] for c in cols] for r in records]),
-                       'train/global_step': g.steps})
+        wandb_run.log({'final_val/predictions': wandb_table(records), 'train/global_step': g.steps})
         wandb_run.finish()
     return run_dir

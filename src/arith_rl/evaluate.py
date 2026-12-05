@@ -129,18 +129,23 @@ def wandb_table(records):
     return wandb.Table(columns=cols, data=[[r[c] for c in cols] for r in records])
 
 
+def output_path(prefix, ext):
+    """<prefix><ext>. Not Path.with_suffix, which would eat dots in names like 'adapter_rp1.0_t64'."""
+    return Path(f'{prefix}{ext}')
+
+
 def write_outputs(records, summary, out_prefix):
     """Writes <prefix>.csv (id,answer: Kaggle format), <prefix>.jsonl (traces), <prefix>.metrics.json."""
     out_prefix = Path(out_prefix)
     out_prefix.parent.mkdir(parents=True, exist_ok=True)
-    with open(out_prefix.with_suffix('.csv'), 'w', newline='') as f:
+    with open(output_path(out_prefix, '.csv'), 'w', newline='') as f:
         w = csv.DictWriter(f, fieldnames=['id', 'answer'])
         w.writeheader()
         w.writerows({'id': r['id'], 'answer': r['prediction']} for r in records)
-    with open(out_prefix.with_suffix('.jsonl'), 'w') as f:
+    with open(output_path(out_prefix, '.jsonl'), 'w') as f:
         for r in records:
             f.write(json.dumps(r) + '\n')
-    with open(out_prefix.with_suffix('.metrics.json'), 'w') as f:
+    with open(output_path(out_prefix, '.metrics.json'), 'w') as f:
         json.dump(summary, f, indent=2)
 
 

@@ -1,0 +1,15 @@
+# !! Do NOT copy this file as a template: it pins the starter's repetition penalty (1.1).
+#
+# Experiment 2 (fair comparison): the supplied baseline recipe, unchanged (64 completion
+# tokens, eval with Qwen's default repetition penalty 1.1), but trained for 900 steps =
+# one full pass, the same length as easy_wins. easy_wins vs. this run isolates
+# 128 tokens + greedy 1.0 at equal training length.
+run:
+  name: baseline_900
+grpo:
+  steps: 900
+eval:
+  every_steps: 100
+  repetition_penalty: null   # starter behaviour: inherit Qwen's 1.1
+wandb:
+  group: exp02_baseline_vs_easy_wins

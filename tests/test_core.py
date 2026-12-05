@@ -136,3 +136,9 @@ def test_config_yaml_and_overrides():
         raise AssertionError(f'{bad} should be rejected')
     for p in (ROOT / 'configs').glob('*.yaml'):
         load_config(p)  # every shipped config must load
+
+
+def test_output_path_keeps_dots():
+    from arith_rl.evaluate import output_path
+    assert str(output_path('results/x/baseline_adapter_rp1.0_t64', '.csv')).endswith('baseline_adapter_rp1.0_t64.csv')
+    assert str(output_path('results/x/base_t64_rp1.1', '.metrics.json')).endswith('base_t64_rp1.1.metrics.json')

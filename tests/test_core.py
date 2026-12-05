@@ -146,15 +146,22 @@ def test_output_path_keeps_dots():
 
 def test_template_examples_are_correct_and_unseen():
     from arith_rl.prompts import from_dict
-    seen = {r['expression'] for split in ('train', 'validation', 'test')
-            for r in data.load_rows(ROOT / 'data' / f'{split}.csv')}
+    heldout = {r['expression'] for split in ('validation', 'test')
+               for r in data.load_rows(ROOT / 'data' / f'{split}.csv')}
+    train = {r['expression']: r['answer'] for r in data.load_rows(ROOT / 'data' / 'train.csv')}
     for name, t in prompts.TEMPLATES.items():
         examples = list(t.examples)
         if name == 'steps_example':  # the worked example lives inside the user text
             examples.append(prompts.EXAMPLE_HARD)
+        if name == 'steps_example_train':
+            examples.append(prompts.EXAMPLE_HARD_TRAIN)
         for q, a in examples:
-            assert q not in seen, f'{name}: example {q!r} occurs in a data split'
+            assert q not in heldout, f'{name}: example {q!r} is a validation/test question'
             assert parsing.parse_answer(a) == eval(q, {'__builtins__': {}}), f'{name}: wrong example {q!r}'
+            if name.endswith('_train'):
+                assert train.get(q) == parsing.parse_answer(a), f'{name}: {q!r} must be a training question with that label'
+            else:
+                assert q not in train, f'{name}: made-up example {q!r} unexpectedly occurs in train'
             for line in a.splitlines()[:-1]:  # every intermediate equality must hold
                 parts = [eval(x, {'__builtins__': {}}) for x in line.split('=')]
                 assert len(set(parts)) == 1, f'{name}: wrong step {line!r}'

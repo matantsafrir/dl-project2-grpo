@@ -1,0 +1,15 @@
+# Experiment 4: P3-train ('steps_fewshot_train'): identical to P3 (configs/p3_steps_fewshot.yaml)
+# except that the two worked examples are training-set questions instead of made-up ones.
+run:
+  name: p3t_fewshot_train
+prompt:
+  template: steps_fewshot_train
+grpo:
+  steps: 900
+  max_completion_length: 128
+  max_prompt_length: 512
+eval:
+  every_steps: 100
+  max_new_tokens: 128
+wandb:
+  group: exp04_prompt_train_examples

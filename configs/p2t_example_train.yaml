@@ -1,0 +1,15 @@
+# Experiment 4: P2-train ('steps_example_train'): identical to P2 (configs/p2_steps_example.yaml)
+# except that the worked example is a training-set question instead of a made-up one.
+run:
+  name: p2t_example_train
+prompt:
+  template: steps_example_train
+grpo:
+  steps: 900
+  max_completion_length: 128
+  max_prompt_length: 512
+eval:
+  every_steps: 100
+  max_new_tokens: 128
+wandb:
+  group: exp04_prompt_train_examples

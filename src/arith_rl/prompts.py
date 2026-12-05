@@ -12,8 +12,10 @@ its inference_config.json, so the submission always uses the training prompt.
 its default system prompt ("You are Qwen, created by Alibaba Cloud. ...").
 
 `examples` are fixed few-shot (question, answer) chat turns placed before the real
-question. They are identical for every question, use made-up expressions that do not
-occur in any data split (tested), and their answers are checked by the tests.
+question. They are identical for every question and never come from validation/test.
+P2/P3 use made-up expressions (in no split); P2-train/P3-train use *training* questions,
+so the prompt adds no problems beyond the provided training data. The tests check
+every step of every example and, for training questions, that the answer matches the label.
 """
 from dataclasses import dataclass, asdict
 from typing import Optional
@@ -47,6 +49,10 @@ RULES = ('Solve arithmetic step by step, one operation per line, following the o
 EXAMPLE_HARD = ('47 * 26 - 58',
                 '47 * 26 = 47 * 20 + 47 * 6 = 940 + 282 = 1222\n1222 - 58 = 1164\nFINAL: 1164')
 EXAMPLE_ORDER = ('38 + 6 * 7', '6 * 7 = 42\n38 + 42 = 80\nFINAL: 80')
+# Same shapes, taken from train.csv (train_0181, train_0014).
+EXAMPLE_HARD_TRAIN = ('36 * 53 - 69',
+                      '36 * 53 = 36 * 50 + 36 * 3 = 1800 + 108 = 1908\n1908 - 69 = 1839\nFINAL: 1839')
+EXAMPLE_ORDER_TRAIN = ('13 + 7 * 8', '7 * 8 = 56\n13 + 56 = 69\nFINAL: 69')
 
 TEMPLATES = {
     # P0. Verbatim starter-kit prompt (reward.py: messages()).
@@ -66,10 +72,21 @@ TEMPLATES = {
     'steps_example': PromptTemplate(
         user=RULES + '\n\nExample: ' + EXAMPLE_HARD[0] + '\n' + EXAMPLE_HARD[1] + '\n\nNow calculate {expression}.',
     ),
+    # P2-train. Identical to P2, but the worked example is a training question.
+    'steps_example_train': PromptTemplate(
+        user=RULES + '\n\nExample: ' + EXAMPLE_HARD_TRAIN[0] + '\n' + EXAMPLE_HARD_TRAIN[1]
+             + '\n\nNow calculate {expression}.',
+    ),
     # P3. Rules as the system message, two worked examples as earlier chat turns.
     'steps_fewshot': PromptTemplate(
         system=RULES,
         examples=(EXAMPLE_HARD, EXAMPLE_ORDER),
+        user='{expression}',
+    ),
+    # P3-train. Identical to P3, but both example questions come from the training set.
+    'steps_fewshot_train': PromptTemplate(
+        system=RULES,
+        examples=(EXAMPLE_HARD_TRAIN, EXAMPLE_ORDER_TRAIN),
         user='{expression}',
     ),
 }

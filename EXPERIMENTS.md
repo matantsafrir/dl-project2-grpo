@@ -76,16 +76,48 @@ greedy 1.0), so **control = easy_wins** (49.0%). TA check pending: fixed worked 
 
 | eval | all | easy | med | hard | invalid | truncated | mean tokens |
 |---|---|---|---|---|---|---|---|
-| base, P0 starter | | | | | | | |
-| base, P1 steps | | | | | | | |
-| base, P2 steps_example | | | | | | | |
-| base, P3 steps_fewshot | | | | | | | |
+| base, P0 starter | 46.0 | 96 | 40 | 2 | 3.7 | 0.0 | 7 |
+| base, P1 steps | 45.7 | 93 | 42 | 2 | 15.3 | 0.0 | 9 |
+| base, P2 steps_example | 29.3 | 0 | 2 | 86 | 48.3 | 1.0 | 33 |
+| base, P3 steps_fewshot | 90.0 | 90 | 100 | 80 | 3.0 | 0.0 | 24 |
 | trained, P0 = easy_wins (control) | 49.0 | 98 | 46 | 3 | 0.3 | 0.0 | 7 |
-| trained, P1 | | | | | | | |
-| trained, P2 | | | | | | | |
-| trained, P3 | | | | | | | |
+| trained, P1 | 49.7 | 97 | 48 | 4 | 0.3 | 0.0 | 7 |
+| trained, P2 | **98.3** | 100 | 99 | 96 | 0.0 | 0.0 | 29 |
+| trained, P3 | 94.3 | 100 | 100 | 83 | 0.0 | 0.0 | 24 |
+
+**Result:** the prompt is the bottleneck. Trained P2 reaches 98.3% (+49 over the control; hard 3% → 96%).
+Untrained ranking differs (P3 90% > P0 46% > P2 29%), so untrained accuracy does not predict trained accuracy.
+P1 (instructions only) barely changes behaviour. P2 > P3 after training, mainly on hard questions (96 vs. 83).
+
+**Why (from the answers):**
+- P2 makes the model use the tens/ones split on 2-digit × 2-digit products (untrained: 40/50 `N * N - N`
+  answers; P3: 1/50). P3's model multiplies in one step (often wrong) and sometimes subtracts backwards
+  (`38 - 976 = -938`). After training, `N * N - N`: P2 92%, P3 68%.
+- Untrained P2 over-copies its example (turns `69 - 41` into `69 * 41 = ...`): easy 0%. GRPO fixes it by step 200.
+- P1 stays a ~7-token guesser; instructions alone don't change behaviour.
+- Curves: P2 reaches 96% by step 200 and plateaus at ~98% from step 400-600; P3 plateaus at ~94-95%.
+  900 steps are more than enough for P2.
+- **Decision: P2 (`steps_example`) is the new reference (98.3%).** Pending exp04: switch to P2-train if equal.
 
 Also watch `frac_reward_zero_std` in W&B: lower = more questions give GRPO a learning signal.
+
+## Experiment 4: worked examples from the training set (P2-train, P3-train)
+`experiments/04_prompt_train_examples.sh` → `results/exp04_prompt_train_examples/`, W&B group of the same name.
+P2/P3's worked examples are made up (`47 * 26 - 58`, `38 + 6 * 7`). The -train versions use training questions
+of the same shapes instead (train_0181 `36 * 53 - 69`; P3-train also train_0014 `13 + 7 * 8`), so the prompt adds
+nothing beyond the provided training data. Both -train runs train in parallel (`experiments/run_parallel.sh`).
+**Question:** is the made-up vs. training-example difference only noise? If so, use the -train version.
+
+| eval | all | easy | med | hard | invalid | truncated |
+|---|---|---|---|---|---|---|
+| base, P2 | | | | | | |
+| base, P2-train | | | | | | |
+| base, P3 | | | | | | |
+| base, P3-train | | | | | | |
+| trained, P2 (from exp03) | 98.3 | 100 | 99 | 96 | 0.0 | 0.0 |
+| trained, P2-train | | | | | | |
+| trained, P3 (from exp03) | 94.3 | 100 | 100 | 83 | 0.0 | 0.0 |
+| trained, P3-train | | | | | | |
 
 ## Planned / ideas
 - [ ] Prompt design: plain-English arithmetic rules (order of operations, one step per line, 2-digit × 2-digit

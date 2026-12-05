@@ -10,6 +10,10 @@ its inference_config.json, so the submission always uses the training prompt.
 
 `system=None` means "no system message", in which case Qwen's chat template inserts
 its default system prompt ("You are Qwen, created by Alibaba Cloud. ...").
+
+`examples` are fixed few-shot (question, answer) chat turns placed before the real
+question. They are identical for every question, use made-up expressions that do not
+occur in any data split (tested), and their answers are checked by the tests.
 """
 from dataclasses import dataclass, asdict
 from typing import Optional
@@ -19,11 +23,15 @@ from typing import Optional
 class PromptTemplate:
     user: str                      # must contain exactly one '{expression}'
     system: Optional[str] = None
+    examples: tuple = ()           # ((user_text, assistant_text), ...) fixed few-shot turns
 
     def messages(self, expression):
         msgs = []
         if self.system is not None:
             msgs.append({'role': 'system', 'content': self.system})
+        for q, a in self.examples:
+            msgs.append({'role': 'user', 'content': q})
+            msgs.append({'role': 'assistant', 'content': a})
         msgs.append({'role': 'user', 'content': self.user.format(expression=expression)})
         return msgs
 
@@ -31,11 +39,38 @@ class PromptTemplate:
         return asdict(self)
 
 
+# Shared building blocks for the step-by-step prompts (experiment 3).
+RULES = ('Solve arithmetic step by step, one operation per line, following the order of operations '
+         '(parentheses first, then multiplication, then addition and subtraction). To multiply two '
+         '2-digit numbers, split the second number into tens and ones. End with the final answer alone '
+         'on the last line as FINAL: <integer>, and write nothing after it.')
+EXAMPLE_HARD = ('47 * 26 - 58',
+                '47 * 26 = 47 * 20 + 47 * 6 = 940 + 282 = 1222\n1222 - 58 = 1164\nFINAL: 1164')
+EXAMPLE_ORDER = ('38 + 6 * 7', '6 * 7 = 42\n38 + 42 = 80\nFINAL: 80')
+
 TEMPLATES = {
-    # Verbatim starter-kit prompt (reward.py: messages()).
+    # P0. Verbatim starter-kit prompt (reward.py: messages()).
     'starter': PromptTemplate(
         user='Calculate {expression}. Use standard order of operations. Show brief working if helpful. '
              'End with a separate line FINAL: followed by the integer answer. For example: FINAL: 42',
+    ),
+    # P1. Steps first, strict format, no example to copy.
+    'steps': PromptTemplate(
+        user='Calculate {expression}.\n'
+             'Work step by step: write one operation per line, following the order of operations '
+             '(parentheses first, then multiplication, then addition and subtraction).\n'
+             'After the working, write the final answer alone on the last line, in the form FINAL: <integer>\n'
+             'Do not write anything after the FINAL line.',
+    ),
+    # P2. Rules + one worked example inside the user message.
+    'steps_example': PromptTemplate(
+        user=RULES + '\n\nExample: ' + EXAMPLE_HARD[0] + '\n' + EXAMPLE_HARD[1] + '\n\nNow calculate {expression}.',
+    ),
+    # P3. Rules as the system message, two worked examples as earlier chat turns.
+    'steps_fewshot': PromptTemplate(
+        system=RULES,
+        examples=(EXAMPLE_HARD, EXAMPLE_ORDER),
+        user='{expression}',
     ),
 }
 
@@ -46,8 +81,15 @@ def get_template(name):
     return TEMPLATES[name]
 
 
+def from_dict(d):
+    """Rebuild a template saved in inference_config.json (JSON turns tuples into lists)."""
+    return PromptTemplate(user=d['user'], system=d.get('system'),
+                          examples=tuple(tuple(e) for e in d.get('examples', ())))
+
+
 def validate_template(t):
     assert t.user.count('{expression}') == 1, 'template must contain exactly one {expression}'
+    texts = [t.user, t.system or ''] + [s for e in t.examples for s in e]
     for banned in ('{id}', '{difficulty}'):
-        assert banned not in t.user and (t.system is None or banned not in t.system), \
-            f'template may not use {banned} (competition rule)'
+        assert all(banned not in s for s in texts), f'template may not use {banned} (competition rule)'
+    assert all('{expression}' not in s for e in t.examples for s in e), 'examples must be fixed text'

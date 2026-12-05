@@ -1,0 +1,16 @@
+# Experiment 3: prompt P1 (steps first, strict format).
+# Identical to the control easy_wins (starter prompt, 900 steps, 128 tokens, greedy 1.0)
+# except for the prompt template. max_prompt_length raised for the longer prompt.
+run:
+  name: p1_steps
+prompt:
+  template: steps
+grpo:
+  steps: 900
+  max_completion_length: 128
+  max_prompt_length: 512
+eval:
+  every_steps: 100
+  max_new_tokens: 128
+wandb:
+  group: exp03_prompts

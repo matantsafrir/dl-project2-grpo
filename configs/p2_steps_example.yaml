@@ -1,0 +1,16 @@
+# Experiment 3: prompt P2 (rules + worked example in the prompt).
+# Identical to the control easy_wins (starter prompt, 900 steps, 128 tokens, greedy 1.0)
+# except for the prompt template. max_prompt_length raised for the longer prompt.
+run:
+  name: p2_steps_example
+prompt:
+  template: steps_example
+grpo:
+  steps: 900
+  max_completion_length: 128
+  max_prompt_length: 512
+eval:
+  every_steps: 100
+  max_new_tokens: 128
+wandb:
+  group: exp03_prompts

@@ -9,6 +9,9 @@ from pathlib import Path
 
 def rows(paths):
     for p in map(Path, paths):
+        if not p.exists():
+            print(f'(skipping missing {p})')
+            continue
         for f in sorted(p.glob('*.metrics.json')) if p.is_dir() else [p]:
             yield f.name.replace('.metrics.json', ''), json.loads(f.read_text())
 

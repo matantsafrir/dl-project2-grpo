@@ -142,3 +142,26 @@ def test_output_path_keeps_dots():
     from arith_rl.evaluate import output_path
     assert str(output_path('results/x/baseline_adapter_rp1.0_t64', '.csv')).endswith('baseline_adapter_rp1.0_t64.csv')
     assert str(output_path('results/x/base_t64_rp1.1', '.metrics.json')).endswith('base_t64_rp1.1.metrics.json')
+
+
+def test_template_examples_are_correct_and_unseen():
+    from arith_rl.prompts import from_dict
+    seen = {r['expression'] for split in ('train', 'validation', 'test')
+            for r in data.load_rows(ROOT / 'data' / f'{split}.csv')}
+    for name, t in prompts.TEMPLATES.items():
+        examples = list(t.examples)
+        if name == 'steps_example':  # the worked example lives inside the user text
+            examples.append(prompts.EXAMPLE_HARD)
+        for q, a in examples:
+            assert q not in seen, f'{name}: example {q!r} occurs in a data split'
+            assert parsing.parse_answer(a) == eval(q, {'__builtins__': {}}), f'{name}: wrong example {q!r}'
+            for line in a.splitlines()[:-1]:  # every intermediate equality must hold
+                parts = [eval(x, {'__builtins__': {}}) for x in line.split('=')]
+                assert len(set(parts)) == 1, f'{name}: wrong step {line!r}'
+        assert from_dict(t.to_dict()) == t  # survives the inference_config.json round trip
+
+
+def test_fewshot_message_structure():
+    msgs = prompts.get_template('steps_fewshot').messages('12 + 3 * 4')
+    assert [m['role'] for m in msgs] == ['system', 'user', 'assistant', 'user', 'assistant', 'user']
+    assert msgs[-1]['content'] == '12 + 3 * 4'

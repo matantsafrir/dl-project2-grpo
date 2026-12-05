@@ -8,6 +8,7 @@ this file records **why** each run was done and what we learned.
 | 0 | 12-05 | (eval only) | frozen base model, starter prompt, greedy 1.0 | 46.0 | 96 | 40 | 2 | 3.7 | ~7-token answers, no working |
 | 1 | 12-05 | baseline-20261205-090251-j58231 | starter GRPO baseline as supplied | 46.7 | 97 | 41 | 2 | 0.0 | |
 | 2 | 12-05 | easy_wins-20261205-090814-j58231 | 900 steps, 128 tokens, greedy 1.0 | 49.0 | 98 | 46 | 3 | 0.3 | +2.3 (noise range); N*N 78→90 |
+| 3 | 12-05 | baseline_900 | starter recipe, 900 steps | 50.0 | 98 | 48 | 4 | 0.0 | new reference |
 
 ## Experiment 1: frozen base model, decoding/length grid (no training)
 `experiments/01_base_model.sh` → `results/exp01_base_model/`, W&B group `exp01_base_model`.
@@ -41,7 +42,11 @@ decoding-only part; the last step bundles longer training with training at 128 t
 | baseline adapter @ 1.0, 64 | + decoding fix | see W&B (file overwritten) | | | | |
 | baseline adapter @ 1.0, 128 | + longer eval budget | 46.3 | 96 | 40 | 3 | 2.0 |
 | easy_wins (900 steps, 128, 1.0) | + full pass, trained at 128 tokens | 49.0 | 98 | 46 | 3 | 0.3 |
-| baseline_900 (900 steps, 64, 1.1) | fair arm: same length as easy_wins, starter settings | | | | | |
+| baseline_900 (900 steps, 64, 1.1) | fair arm: same length as easy_wins, starter settings | 50.0 | 98 | 48 | 4 | 0.0 |
+
+**Fair comparison (both 900 steps):** baseline_900 50.0% vs. easy_wins 49.0%: 128 tokens + greedy 1.0 make no
+difference (answers are ~7 tokens). The whole gain over the supplied baseline (46.7%) comes from training
+length (150 → 900 steps, +3.3 points; borderline given noise). **New reference: baseline_900.**
 
 **Result:** decoding and token budget change nothing (answers are ~7 tokens). Longer training: +2.3 overall,
 within noise; the only clear gain is N*N (78→90%). Hard stays at 2-3%.
@@ -52,6 +57,33 @@ earns 0. On hard questions every guess is wrong → zero-variance groups → no 
 **Next:** prompt that elicits step-by-step working before a separate FINAL line (test on base model first).
 
 Caveat: one seed, 300 validation questions → a difference under roughly ±5 points may be noise.
+
+## Experiment 3: prompt test
+`experiments/03_prompts.sh` (all) = `03a_prompts_base.sh` (phase A) + `03b/03c/03d_train_*.sh` (phase B)
+→ `results/exp03_prompts/`, W&B group `exp03_prompts`. Prompts in `src/arith_rl/prompts.py`:
+
+| prompt | idea |
+|---|---|
+| P0 `starter` | control (ends with "For example: FINAL: 42", which the model copies) |
+| P1 `steps` | steps first, one operation per line, strict "FINAL alone on the last line"; no example |
+| P2 `steps_example` | rules (incl. split 2-digit multiplications into tens and ones) + one worked example in the prompt |
+| P3 `steps_fewshot` | same rules as system message + two worked examples as earlier chat turns |
+
+Examples use made-up expressions not in any split (tested). Everything else = easy_wins (900 steps, 128 tokens,
+greedy 1.0), so **control = easy_wins** (49.0%). TA check pending: fixed worked examples in the prompt.
+
+| eval | all | easy | med | hard | invalid | truncated | mean tokens |
+|---|---|---|---|---|---|---|---|
+| base, P0 starter | | | | | | | |
+| base, P1 steps | | | | | | | |
+| base, P2 steps_example | | | | | | | |
+| base, P3 steps_fewshot | | | | | | | |
+| trained, P0 = easy_wins (control) | 49.0 | 98 | 46 | 3 | 0.3 | 0.0 | 7 |
+| trained, P1 | | | | | | | |
+| trained, P2 | | | | | | | |
+| trained, P3 | | | | | | | |
+
+Also watch `frac_reward_zero_std` in W&B: lower = more questions give GRPO a learning signal.
 
 ## Planned / ideas
 - [ ] Prompt design: plain-English arithmetic rules (order of operations, one step per line, 2-digit × 2-digit

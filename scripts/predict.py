@@ -30,7 +30,7 @@ from arith_rl.config import MAX_NEW_TOKENS_CAP, ModelCfg
 from arith_rl.data import load_rows
 from arith_rl.evaluate import evaluate, flat_metrics, format_summary, output_path, wandb_table, write_outputs
 from arith_rl.model import load_for_inference
-from arith_rl.prompts import PromptTemplate, get_template, validate_template
+from arith_rl.prompts import from_dict as template_from_dict, get_template, validate_template
 from arith_rl.utils import INFERENCE_CONFIG, REPO_ROOT, environment
 
 
@@ -67,7 +67,7 @@ def main():
         if a.prompt:
             p.error('with --adapter, the prompt comes from inference_config.json')
         meta = json.loads((a.adapter / INFERENCE_CONFIG).read_text())
-        template = PromptTemplate(**meta['prompt_template'])
+        template = template_from_dict(meta['prompt_template'])
         model_cfg = ModelCfg(name=meta['base_model'], dtype=meta['dtype'],
                              attn_implementation=meta['attn_implementation'])
         max_new, rep, bs = meta['max_new_tokens'], meta['repetition_penalty'], meta['batch_size']

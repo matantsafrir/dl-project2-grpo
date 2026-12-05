@@ -28,7 +28,8 @@ scripts/
 configs/             one YAML per experiment (see configs/README.md)
 slurm/               NYU HPC environment setup and job scripts
 experiments/         one bash script per experiment (see EXPERIMENTS.md)
-notebooks/           run_on_hpc.ipynb: OOD launcher · analysis.ipynb: curves, accuracies, examples
+notebooks/           submit_job.ipynb: OOD job launcher (edit settings, Run All) · analysis.ipynb: curves,
+                     accuracies, examples · run_on_hpc.ipynb: older launcher (superseded)
 tests/               CPU-only tests (python tests/run_tests.py)
 data/                train / validation / test CSVs (from the course)
 project2_starterkit/ original starter kit, kept unmodified for reference and as the test oracle
@@ -80,7 +81,9 @@ python scripts/collect_results.py
 **Experiments** are bash scripts in `experiments/` (documented in `EXPERIMENTS.md`):
 `00_smoke.sh` (pipeline check), `01_base_model.sh`, `02_baseline_vs_easy_wins.sh`. Run them with
 `sbatch slurm/run.sbatch bash experiments/<script>.sh`, directly in a GPU shell, or from OOD Jupyter
-with `notebooks/run_on_hpc.ipynb` (starts the scripts in the background and monitors them).
+with `notebooks/submit_job.ipynb`: list the script(s) in its settings cell and **Run All**. It pulls the code,
+checks packages/GPU/W&B, starts the job detached from the kernel (survives kernel restarts, no duplicate
+launches), shows live progress and prints the result table.
 `python scripts/compare_evals.py results/<exp>` prints a comparison table.
 
 Inside an interactive GPU session (OOD Jupyter terminal, or a notebook cell with `!`), the same commands run

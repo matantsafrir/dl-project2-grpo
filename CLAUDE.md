@@ -34,7 +34,8 @@ Full task: `project2.pdf`. Kaggle closes **2026-12-13 23:59 ET**; report (≤ 8 
   (decided: pure greedy for all our runs; starter's 1.1 only in `configs/baseline.yaml`, for a faithful baseline). One YAML per experiment in `configs/`.
 - New prompt → `prompts.TEMPLATES`; new reward → `rewards.py` with a unique `__name__`, added to `REWARDS`.
 - Each experiment = a script in `experiments/` writing to `results/<exp>/` + W&B group `<exp>`; documented in
-  `EXPERIMENTS.md` (question, setup, results table). Matan launches via `notebooks/run_on_hpc.ipynb` (OOD).
+  `EXPERIMENTS.md` (question, setup, results table). Matan launches via `notebooks/submit_job.ipynb` (OOD: edit EXPERIMENTS in the settings cell, Run All).
+  Before `git pull` on HPC, local notebook edits may need `git stash` if that notebook changed upstream.
 - Run `python3 tests/run_tests.py` after touching parsing/prompts/rewards/data/config. Run the smoke config
   on HPC after touching train/evaluate/model.
 - Team project. Keep code readable (TAs must reproduce). Commit only when asked.

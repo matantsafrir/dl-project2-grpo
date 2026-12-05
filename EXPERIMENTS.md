@@ -60,7 +60,9 @@ Caveat: one seed, 300 validation questions → a difference under roughly ±5 po
 
 ## Experiment 3: prompt test
 `experiments/03_prompts.sh` (all) = `03a_prompts_base.sh` (phase A) + `03b/03c/03d_train_*.sh` (phase B)
-→ `results/exp03_prompts/`, W&B group `exp03_prompts`. Prompts in `src/arith_rl/prompts.py`:
+→ `results/exp03_prompts/`, W&B group `exp03_prompts`. `03_prompts_parallel.sh` does the same with the three
+training runs in parallel (round-robin over the session's GPUs; per-run logs in `logs/exp03_*.log`).
+Prompts in `src/arith_rl/prompts.py`:
 
 | prompt | idea |
 |---|---|

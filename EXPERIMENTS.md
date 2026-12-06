@@ -138,7 +138,8 @@ Re-running the untrained P2/P3 reproduced exp03 exactly (evaluation is determini
 ## Experiment 6: LoRA setups under the 1M cap
 `experiments/06_lora.sh` → `results/exp06_lora/` (metrics, all validation answers, validation histories, stats,
 plus the reference's answers), W&B group `exp06_lora`. All runs: P2-train prompt, 900 steps, 128 tokens,
-alpha = 2 x rank; only the LoRA setup changes. Four runs in parallel on one GPU.
+alpha = 2 x rank; only the LoRA setup changes. Runs as two parallel pairs on one GPU (a first attempt with
+all four at once was killed after ~1 minute, most likely out of memory).
 Context: all 5 remaining P2-train errors are `a * b - c` carrying mistakes (off by 100/1000 in `57 * 70`-type
 products or 4-digit additions) plus one dropped `- c` when the second factor ends in 0.
 

@@ -121,9 +121,11 @@ def log_wandb(a, s, records):
     import wandb
     from arith_rl.config import WandbCfg
     w = WandbCfg()
-    run = wandb.init(project=w.project, entity=w.entity, job_type='eval', group=a.wandb_group,
-                     name=a.output.name, config={k: v for k, v in s['inference'].items() if k != 'seconds'})
     prefix = a.data.stem  # 'validation' or 'test'
+    # e.g. 'test_pred_p2t_example_train': distinct from the training run 'p2t_example_train-<time>-j<job>'
+    name = f"{'test' if prefix == 'test' else 'val'}_pred_{a.output.name}"
+    run = wandb.init(project=w.project, entity=w.entity, job_type='eval', group=a.wandb_group,
+                     name=name, config={k: v for k, v in s['inference'].items() if k != 'seconds'})
     run.summary.update(flat_metrics(s, prefix))
     run.log({f'{prefix}/predictions': wandb_table(records)})
     run.finish()

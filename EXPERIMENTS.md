@@ -110,14 +110,30 @@ nothing beyond the provided training data. Both -train runs train in parallel (`
 
 | eval | all | easy | med | hard | invalid | truncated |
 |---|---|---|---|---|---|---|
-| base, P2 | | | | | | |
-| base, P2-train | | | | | | |
-| base, P3 | | | | | | |
-| base, P3-train | | | | | | |
+| base, P2 | 29.3 | 0 | 2 | 86 | 48.3 | 1.0 |
+| base, P2-train | 30.3 | 0 | 3 | 88 | 46.0 | 0.7 |
+| base, P3 | 90.0 | 90 | 100 | 80 | 3.0 | 0.0 |
+| base, P3-train | 91.0 | 92 | 100 | 81 | 2.7 | 0.0 |
 | trained, P2 (from exp03) | 98.3 | 100 | 99 | 96 | 0.0 | 0.0 |
-| trained, P2-train | | | | | | |
+| trained, P2-train | **98.3** | 100 | 100 | 95 | 0.0 | 0.0 |
 | trained, P3 (from exp03) | 94.3 | 100 | 100 | 83 | 0.0 | 0.0 |
-| trained, P3-train | | | | | | |
+| trained, P3-train | 95.3 | 100 | 100 | 86 | 0.0 | 0.0 |
+
+**Result:** the source of the worked example makes no difference (P2 = P2-train = 98.3%; P3 vs. P3-train
+within 1 point; untrained P2-train also uses the tens/ones split in 40/50 `N * N - N`). Curves nearly identical.
+Re-running the untrained P2/P3 reproduced exp03 exactly (evaluation is deterministic).
+**Decision: P2-train (`steps_example_train`, run `p2t_example_train`) is the new reference: 98.3%.**
+
+## Experiment 5: first Kaggle submissions
+`experiments/05_kaggle_submissions.sh` → `submissions/<model>.csv` (+ `.jsonl` traces), validation re-check in
+`results/exp05_kaggle_submissions/`. Each model uses its adapter's saved inference settings.
+
+| model | validation (training end) | validation re-check | Kaggle public |
+|---|---|---|---|
+| baseline_900 | 50.0 | | |
+| easy_wins | 49.0 | | |
+| p2t_example_train (reference) | 98.3 | | |
+| p3t_fewshot_train | 95.3 | | |
 
 ## Planned / ideas
 - [ ] Prompt design: plain-English arithmetic rules (order of operations, one step per line, 2-digit × 2-digit

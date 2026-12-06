@@ -12,6 +12,7 @@ the command line: `--set grpo.beta=0.0 lora.r=4 run.name=beta0_r4`.
 | `baseline_900.yaml` | exp02 fair arm: exact starter recipe (incl. 1.1) but 900 steps |
 | `p1_steps.yaml`, `p2_steps_example.yaml`, `p3_steps_fewshot.yaml` | exp03: easy_wins settings with prompts P1/P2/P3 |
 | `p2t_example_train.yaml`, `p3t_fewshot_train.yaml` | exp04: P2/P3 with training-set examples (P2-train, P3-train) |
+| `lora_qv_r14.yaml`, `lora_qkvo_r7.yaml`, `lora_mlp_r2.yaml`, `lora_all_r1.yaml` | exp06: P2-train with other LoRA setups |
 | `baseline.yaml` | exact starter-kit GRPO baseline incl. its 1.1 decoding (report comparison only) |
 
 Decoding: every config uses `eval.repetition_penalty: 1.0` (pure greedy) unless it says otherwise.

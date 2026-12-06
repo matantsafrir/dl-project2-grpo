@@ -1,0 +1,20 @@
+# Experiment 6: LoRA setup 'qkvo_r7' (946,176 trainable parameters). Identical to the reference
+# P2-train (configs/p2t_example_train.yaml: q,v rank 8, 540,672 params) except for LoRA.
+# alpha = 2 x rank, as in the course setup.
+run:
+  name: lora_qkvo_r7
+prompt:
+  template: steps_example_train
+lora:
+  r: 7
+  alpha: 14
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+grpo:
+  steps: 900
+  max_completion_length: 128
+  max_prompt_length: 512
+eval:
+  every_steps: 100
+  max_new_tokens: 128
+wandb:
+  group: exp06_lora

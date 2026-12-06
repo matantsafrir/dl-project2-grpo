@@ -135,6 +135,24 @@ Re-running the untrained P2/P3 reproduced exp03 exactly (evaluation is determini
 | p2t_example_train (reference) | 98.3 | | |
 | p3t_fewshot_train | 95.3 | | |
 
+## Experiment 6: LoRA setups under the 1M cap
+`experiments/06_lora.sh` → `results/exp06_lora/` (metrics, all validation answers, validation histories, stats,
+plus the reference's answers), W&B group `exp06_lora`. All runs: P2-train prompt, 900 steps, 128 tokens,
+alpha = 2 x rank; only the LoRA setup changes. Four runs in parallel on one GPU.
+Context: all 5 remaining P2-train errors are `a * b - c` carrying mistakes (off by 100/1000 in `57 * 70`-type
+products or 4-digit additions) plus one dropped `- c` when the second factor ends in 0.
+
+| run | modules | rank | params | all | easy | med | hard | `a*b-c` |
+|---|---|---|---|---|---|---|---|---|
+| reference P2-train | q,v | 8 | 540,672 | 98.3 | 100 | 100 | 95 | 45/50 |
+| lora_qv_r14 | q,v | 14 | 946,176 | | | | | |
+| lora_qkvo_r7 | q,k,v,o | 7 | 946,176 | | | | | |
+| lora_mlp_r2 | gate,up,down | 2 | 829,440 | | | | | |
+| lora_all_r1 | all 7 | 1 | 549,888 | | | | | |
+
+Next (decided 12-06): for the winner, if still needed: units-digit-0 prompt rule, then curriculum (easy→hard pass +
+medium/hard round, vs. an equal-length control). Close calls get confirmed with 2-3 seeds.
+
 ## Planned / ideas
 - [ ] Prompt design: plain-English arithmetic rules (order of operations, one step per line, 2-digit × 2-digit
       decomposition, "nothing after FINAL") vs. the starter prompt, on the base model first, then GRPO.

@@ -138,21 +138,33 @@ Re-running the untrained P2/P3 reproduced exp03 exactly (evaluation is determini
 ## Experiment 6: LoRA setups under the 1M cap
 `experiments/06_lora.sh` → `results/exp06_lora/` (metrics, all validation answers, validation histories, stats,
 plus the reference's answers), W&B group `exp06_lora`. All runs: P2-train prompt, 900 steps, 128 tokens,
-alpha = 2 x rank; only the LoRA setup changes. Runs as two parallel pairs on one GPU (a first attempt with
-all four at once was killed after ~1 minute, most likely out of memory).
+alpha = 2 x rank; only the LoRA setup changes. Runs as two parallel pairs (a first attempt with all four at
+once on one GPU was killed after ~1 minute, most likely out of memory). Pair 2 was lost twice to the Jupyter
+session ending (2 h time limit; then "CANCELLED by 0", i.e. by the system), so `06_lora_part2.sh` reran
+mlp_r2 and all_r1 was finally run alone (`06e`). All four finished 900 steps (A100, 51-79 min each).
 Context: all 5 remaining P2-train errors are `a * b - c` carrying mistakes (off by 100/1000 in `57 * 70`-type
 products or 4-digit additions) plus one dropped `- c` when the second factor ends in 0.
 
-| run | modules | rank | params | all | easy | med | hard | `a*b-c` |
-|---|---|---|---|---|---|---|---|---|
-| reference P2-train | q,v | 8 | 540,672 | 98.3 | 100 | 100 | 95 | 45/50 |
-| lora_qv_r14 | q,v | 14 | 946,176 | | | | | |
-| lora_qkvo_r7 | q,k,v,o | 7 | 946,176 | | | | | |
-| lora_mlp_r2 | gate,up,down | 2 | 829,440 | | | | | |
-| lora_all_r1 | all 7 | 1 | 549,888 | | | | | |
+| run | modules | rank | params | all | easy | med | hard | `a*b-c` | vs reference (fixed / broke) |
+|---|---|---|---|---|---|---|---|---|---|
+| reference P2-train | q,v | 8 | 540,672 | 98.3 | 100 | 100 | 95 | 45/50 | |
+| lora_qv_r14 | q,v | 14 | 946,176 | 98.7 | 100 | 100 | 96 | 46/50 | 2 / 1 |
+| **lora_qkvo_r7** | q,k,v,o | 7 | 946,176 | **99.0** | 100 | 100 | 97 | 47/50 | 2 / 0 |
+| lora_mlp_r2 | gate,up,down | 2 | 829,440 | 98.0 | 100 | 99 | 95 | 45/50 | 1 / 2 |
+| lora_all_r1 | all 7 | 1 | 549,888 | 97.3 | 100 | 99 | 93 | 43/50 | 2 / 5 |
 
-Next (decided 12-06): for the winner, if still needed: units-digit-0 prompt rule, then curriculum (easy→hard pass +
-medium/hard round, vs. an equal-length control). Close calls get confirmed with 2-3 seeds.
+- Differences are 1-5 questions out of 300, so within noise individually. But the pattern is consistent: the two
+  attention-only setups with more parameters sit at or above the reference at every check from step 200 on,
+  while setups that touch the MLP are lower and slower early (step 100: 95/95/94 vs 90/87).
+- qkvo_r7 is the only setup that strictly dominates the reference (fixes 2, breaks none).
+- Three questions are wrong in **every** run (`63*73-16`, `57*79-22`, `48*64-67`): carry errors inside the
+  tens/ones split (`4410+189=4609`, `2880+192=2072`, `57*70=4090`). LoRA setup does not fix these.
+- Units-digit-0 (`59*80-82`, `47*70-90`): qkvo_r7 and qv_r14 get both; mlp_r2 / all_r1 still drop the `- c` step
+  on one of them. all_r1 also has one repetition loop (`79 * 9 = 79 * 9 = ...`, truncated).
+
+Recommendation (pending team decision): **qkvo_r7 as the new reference** (99.0%, 946,176 params).
+Next: units-digit-0 rule is not needed on validation for qkvo_r7 (but test has 11 such questions); the remaining
+errors are carries in the split, so next is the curriculum + hard-focused round (vs. an equal-length control).
 
 ## Planned / ideas
 - [ ] Prompt design: plain-English arithmetic rules (order of operations, one step per line, 2-digit × 2-digit

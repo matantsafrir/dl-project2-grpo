@@ -1,0 +1,22 @@
+# Experiment 7a: curriculum. Identical to configs/lora_qkvo_r7.yaml (the reference, 99.0% validation)
+# except that the 1,800 training questions are seen once in order easy -> medium -> hard
+# (shuffled within each difficulty) instead of shuffled.
+run:
+  name: cur_qkvo_r7
+prompt:
+  template: steps_example_train
+lora:
+  r: 7
+  alpha: 14
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+data:
+  order: by_difficulty
+grpo:
+  steps: 900
+  max_completion_length: 128
+  max_prompt_length: 512
+eval:
+  every_steps: 100
+  max_new_tokens: 128
+wandb:
+  group: exp07_curriculum

@@ -1,0 +1,22 @@
+# Experiment 7c: control for 7b (equal length). Starts from the trained reference adapter (lora_qkvo_r7, 900 steps,
+# 99.0% validation) and trains 600 more steps on all 1,800 training questions (shuffled, 2/3 of a pass).
+# Compared with 7b it isolates the effect of the medium + hard focus; compared with the reference, more training.
+# The second round restarts the learning-rate schedule (same peak 2e-5, linear decay).
+run:
+  name: round_all_qkvo_r7
+prompt:
+  template: steps_example_train
+lora:
+  r: 7
+  alpha: 14
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+  init_adapter: runs/lora_qkvo_r7-20261206-111216-j60057/adapter
+grpo:
+  steps: 600
+  max_completion_length: 128
+  max_prompt_length: 512
+eval:
+  every_steps: 100
+  max_new_tokens: 128
+wandb:
+  group: exp07_curriculum

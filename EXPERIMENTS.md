@@ -163,8 +163,28 @@ products or 4-digit additions) plus one dropped `- c` when the second factor end
   on one of them. all_r1 also has one repetition loop (`79 * 9 = 79 * 9 = ...`, truncated).
 
 Recommendation (pending team decision): **qkvo_r7 as the new reference** (99.0%, 946,176 params).
+Kaggle public (`experiments/06k_kaggle_submissions.sh`, both saved-adapter validation checks OK): lora_qkvo_r7
+**0.98888** and lora_qv_r14 **0.98888** (178/180), vs. P2-train 0.97777 (176/180). The two differ on 9 of the 600
+test answers (12 vs. P2-train), mostly `a*b-c`. Test answers were not checked by us (selection = validation only).
 Next: units-digit-0 rule is not needed on validation for qkvo_r7 (but test has 11 such questions); the remaining
 errors are carries in the split, so next is the curriculum + hard-focused round (vs. an equal-length control).
+
+## Experiment 7: curriculum and a hard-focused second round
+`experiments/07_curriculum.sh` → `results/exp07_curriculum/`, W&B group `exp07_curriculum`. All on the reference
+lora_qkvo_r7 (P2-train prompt, q,k,v,o rank 7, 900 steps shuffled: 99.0% validation, Kaggle public 0.98888).
+Question: the remaining errors are carries in `a*b-c`. Does ordering the questions easy → hard, or spending extra
+training on medium + hard questions, fix them?
+
+| run | start | data | steps | question |
+|---|---|---|---|---|
+| reference lora_qkvo_r7 | scratch | all, shuffled | 900 | |
+| 7a cur_qkvo_r7 | scratch | all, easy → medium → hard | 900 | curriculum vs. reference |
+| 7b round_hard_qkvo_r7 | reference adapter | medium + hard, shuffled | +600 | focus on hard (vs. 7c) |
+| 7c round_all_qkvo_r7 | reference adapter | all, shuffled | +600 | equal-length control; more training vs. reference |
+
+The second round restarts the learning-rate schedule (peak 2e-5, linear decay); 7b and 7c are identical except
+for the data. Each run is at most 900 steps to fit the 2 h Jupyter session limit (7b/7c reuse the reference
+adapter instead of one 1,500-step run). Step-0 validation of 7b/7c should equal the reference (99.0%).
 
 ## Planned / ideas
 - [ ] Prompt design: plain-English arithmetic rules (order of operations, one step per line, 2-digit × 2-digit

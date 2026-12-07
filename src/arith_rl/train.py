@@ -20,6 +20,7 @@ built-in WandbCallback reuses it and logs every trainer metric against
 import json
 import os
 import time
+from pathlib import Path
 
 from .config import save_config
 from .data import load_rows, order, resolve, select
@@ -69,7 +70,7 @@ def _validation_callback(cfg, tok, template, val_rows, run_dir, meta, wandb_run)
                 write_json(run_dir / 'best.json', entry)
 
         def on_train_begin(self, args, state, control, model=None, **kw):
-            self._run(model, 0)  # LoRA B is zero-initialised, so step 0 == base model (unless init_adapter)
+            self._run(model, 0)  # step 0 = base model (LoRA B starts at zero), or the init_adapter model
 
         def on_step_end(self, args, state, control, model=None, **kw):
             if state.global_step % cfg.eval.every_steps == 0:
@@ -84,6 +85,10 @@ def train(cfg):
     from transformers import set_seed
     from trl import GRPOConfig, GRPOTrainer
 
+    if cfg.lora.init_adapter:  # continue from a saved adapter (path relative to the repo root)
+        cfg.lora.init_adapter = str(resolve(cfg.lora.init_adapter, REPO_ROOT))
+        assert (Path(cfg.lora.init_adapter) / 'adapter_config.json').exists(), \
+            f'init_adapter {cfg.lora.init_adapter} has no adapter_config.json'
     run_dir = make_run_dir(cfg)
     save_config(cfg, run_dir / 'config.yaml')
     write_json(run_dir / 'env.json', environment())

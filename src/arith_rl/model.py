@@ -54,7 +54,13 @@ def apply_lora(model, lora_cfg):
     """Wrap the base model with a trainable LoRA adapter and enforce the parameter cap."""
     from peft import LoraConfig, PeftModel, get_peft_model
     if lora_cfg.init_adapter:
+        # Continue training an existing adapter. Its own LoRA settings are used, so the config must
+        # describe the same adapter (keeps config.yaml, W&B and the report truthful).
         model = PeftModel.from_pretrained(model, lora_cfg.init_adapter, is_trainable=True)
+        pc = model.peft_config['default']
+        assert (pc.r, pc.lora_alpha, set(pc.target_modules)) == \
+            (lora_cfg.r, lora_cfg.alpha, set(lora_cfg.target_modules)), \
+            f'init_adapter is r={pc.r}, alpha={pc.lora_alpha}, {sorted(pc.target_modules)}: set lora.* to match'
     else:
         model = get_peft_model(model, LoraConfig(
             task_type='CAUSAL_LM', r=lora_cfg.r, lora_alpha=lora_cfg.alpha,

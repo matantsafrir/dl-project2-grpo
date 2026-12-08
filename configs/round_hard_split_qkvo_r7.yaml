@@ -1,0 +1,22 @@
+# Experiment 9, prompt A (x-tens written as x-digit then x10): the 7b second round (+600 steps on medium + hard,
+# group size 4) on the split_qkvo_r7 model. lora.init_adapter is set by the experiment script to the latest
+# runs/split_qkvo_r7-*/adapter. Compared with 7b (configs/round_hard_qkvo_r7.yaml, 99.33%).
+run:
+  name: round_hard_split_qkvo_r7
+prompt:
+  template: steps_split_train
+lora:
+  r: 7
+  alpha: 14
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+data:
+  difficulties: [medium, hard]
+grpo:
+  steps: 600
+  max_completion_length: 128
+  max_prompt_length: 512
+eval:
+  every_steps: 100
+  max_new_tokens: 128
+wandb:
+  group: exp09_prompts

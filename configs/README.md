@@ -18,6 +18,8 @@ the command line: `--set grpo.beta=0.0 lora.r=4 run.name=beta0_r4`.
 | `round_hardonly_qkvo_r7.yaml`, `round_hard_g8_qkvo_r7.yaml` | exp08a/b: the 7b round with hard questions only / with group size 8 |
 | `qkvo_r11_top16_g8.yaml` | exp08r: rebuild of Jonathan's best (q,k,v,o r11 on layers 8-23, group size 8) |
 | `round_hard_qkvo_r11_top16_g8.yaml` | exp08c: the 7b round on the 8r model (start adapter set by the experiment script) |
+| `split_qkvo_r7.yaml`, `round_hard_split_qkvo_r7.yaml` | exp09 prompt A (x-tens as x-digit then x10): qkvo_r7 900 steps, then the 7b round |
+| `split_add_qkvo_r7.yaml`, `round_hard_split_add_qkvo_r7.yaml` | exp09 prompt B (A + split addition): same two stages |
 | `baseline.yaml` | exact starter-kit GRPO baseline incl. its 1.1 decoding (report comparison only) |
 
 Decoding: every config uses `eval.repetition_penalty: 1.0` (pure greedy) unless it says otherwise.

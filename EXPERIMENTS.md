@@ -224,6 +224,49 @@ evidence for his architecture; weak (Kaggle-only) evidence for G=8.
 | 8r qkvo_r11_top16_g8 | scratch | Jonathan's recipe from his W&B config: r11/alpha 22, layers 8-23, G=8, 900 steps | rebuild (his run: 99.0%) |
 | 8c round_hard_qkvo_r11_top16_g8 | 8r's adapter | +600 steps, medium + hard, G=4 (the 7b recipe) | the merge (vs. 8r and 7b) |
 
+First submission: 8a and 8b finished; 8r failed at start (three jobs copied the same reference files at the same
+second and `cp` collided; copies are now allowed to fail) and was resubmitted with 8c (one attempt was held by the
+system with "user env retrieval failed"; cancelled and resubmitted). All A100, 43-46 min each.
+
+| run | all | easy | med | hard | `a*b-c` | wrong (of 300) | mean val, steps 100-600 |
+|---|---|---|---|---|---|---|---|
+| lora_qkvo_r7 (start) | 99.0 | 100 | 100 | 97 | 47/50 | 3 | |
+| **7b** medium + hard, G=4 | **99.33** | 100 | 100 | 98 | 48/50 | 2 | **99.11** |
+| 8a hard only, G=4 | 99.0 | 100 | 99 | 98 | 48/50 | 3 | 98.78 |
+| 8b medium + hard, G=8 | 99.33 | 100 | 100 | 98 | 48/50 | 2 (same two as 7b) | 98.83 |
+
+- **Hard only: no gain on hard, and medium drifts.** 8a fixes the same `63*73-16` as 7b but loops on `79 * 9 = 79 * 9 ...`
+  (medium 100 → 99 from step 300 on): the forgetting we expected without medium questions. Rejected.
+- **G=8 in the round: no gain.** 8b ends with exactly 7b's two errors and is lower early (98.0/98.3 at steps 100/200).
+  Not slower on an A100 (43 min vs. 45). No support on validation for G=8 here.
+- `57*79-22` and `48*64-67` remain wrong in every run (now also `2072 - 67 = 2005`).
+Decision so far: 7b stays the reference; wait for 8r/8c (the merge).
+
+## Experiment 9: finer steps in the worked example (prompts A and B), judged by step-level error rates
+Question: the remaining errors are slips in x-tens products (`57 * 70 = 4090`) and 4-digit additions
+(`2880 + 192 = 2072`). Does writing those steps more finely in the prompt's worked example reduce such slips **in
+general**? To avoid tuning to the 2 known validation questions, prompts are judged by step-level error rates over
+hundreds of questions (`scripts/step_errors.py`, `src/arith_rl/steps.py`: every `=` in a completion is checked and
+classified as mul_digit / mul_pow10 / mul_tens / mul_2x2 / add / sub / multi / rewrite; analysis only, never used in
+training or inference). Same training question `36 * 53 - 69` as P2-train; only its steps differ:
+
+| prompt | worked example steps |
+|---|---|
+| P2-train `steps_example_train` | `36 * 53 = 36 * 50 + 36 * 3 = 1800 + 108 = 1908` |
+| A `steps_split_train` | `36 * 53 = 36 * 50 + 36 * 3` / `36 * 50 = 36 * 5 * 10 = 180 * 10 = 1800` / `36 * 3 = 108` / `1800 + 108 = 1908` |
+| B `steps_split_add_train` | A, with `1800 + 108 = 1800 + 100 + 8 = 1900 + 8 = 1908` |
+
+Step-error baseline (validation, existing models): 7b 3 wrong of 638 checked steps (mul_tens 1/49, add 1/145,
+sub 1/150; mul_digit 0/195); P2-train q,v r8: mul_tens 2/49, add 2/145.
+
+Plan (`bash slurm/submit_exp09.sh base`, then `A` and/or `B`):
+1. **base** (`09a`): untrained model x 3 prompts on train (1,800) + validation; accuracy and step-error rates.
+   Decision rule (set in advance): a prompt goes to step 2 only if its mul_tens and/or add error rate is clearly
+   lower than P2-train's and it is not worse in format (invalid rate) or final accuracy.
+2. **A / B** (`09b`+`09c` / `09d`+`09e`, chained): qkvo_r7 900 steps then the 7b round with that prompt; compared
+   with 7b on validation accuracy and step-error rates.
+3. Kaggle only if step 2 is at least as good as 7b on validation.
+
 ## Planned / ideas
 - [ ] Prompt design: plain-English arithmetic rules (order of operations, one step per line, 2-digit × 2-digit
       decomposition, "nothing after FINAL") vs. the starter prompt, on the base model first, then GRPO.

@@ -151,10 +151,10 @@ def test_template_examples_are_correct_and_unseen():
     train = {r['expression']: r['answer'] for r in data.load_rows(ROOT / 'data' / 'train.csv')}
     for name, t in prompts.TEMPLATES.items():
         examples = list(t.examples)
-        if name == 'steps_example':  # the worked example lives inside the user text
-            examples.append(prompts.EXAMPLE_HARD)
-        if name == 'steps_example_train':
-            examples.append(prompts.EXAMPLE_HARD_TRAIN)
+        if name in prompts.EMBEDDED_EXAMPLES:  # the worked example lives inside the user text
+            q, a = prompts.EMBEDDED_EXAMPLES[name]
+            assert f'Example: {q}\n{a}\n' in t.user, name
+            examples.append((q, a))
         for q, a in examples:
             assert q not in heldout, f'{name}: example {q!r} is a validation/test question'
             assert parsing.parse_answer(a) == eval(q, {'__builtins__': {}}), f'{name}: wrong example {q!r}'
@@ -172,3 +172,30 @@ def test_fewshot_message_structure():
     msgs = prompts.get_template('steps_fewshot').messages('12 + 3 * 4')
     assert [m['role'] for m in msgs] == ['system', 'user', 'assistant', 'user', 'assistant', 'user']
     assert msgs[-1]['content'] == '12 + 3 * 4'
+
+
+def test_split_prompts_differ_only_in_the_example():
+    base = prompts.get_template('steps_example_train').user
+    for name in ('steps_split_train', 'steps_split_add_train'):
+        u = prompts.get_template(name).user
+        assert u.split('Example:')[0] == base.split('Example:')[0], name           # same rules text
+        assert u.split('Now calculate')[1] == base.split('Now calculate')[1], name  # same question line
+
+
+def test_step_checker():
+    from arith_rl import steps
+    got = steps.check('57 * 79 = 57 * 70 + 57 * 9 = 4090 + 513 = 4603\n4603 - 22 = 4581\nFINAL: 4581')
+    assert [(s['left'], s['right'], s['kind'], s['ok']) for s in got] == [
+        ('57 * 79', '57 * 70 + 57 * 9', 'rewrite', True), ('57 * 70', '4090', 'mul_tens', False),
+        ('57 * 9', '513', 'mul_digit', True), ('4090 + 513', '4603', 'add', True), ('4603 - 22', '4581', 'sub', True)]
+    got = steps.check('36 * 50 = 36 * 5 * 10 = 180 * 10 = 1800\n(43 - 17) * 6 = 26 * 6 = 156')
+    assert [(s['left'], s['kind']) for s in got] == [('36 * 50', 'rewrite'), ('36 * 5', 'mul_digit'),
+        ('180 * 10', 'mul_pow10'), ('(43 - 17) * 6', 'rewrite'), ('26 * 6', 'mul_digit')]
+    assert all(s['ok'] for s in got)
+    assert steps.check('79 * 9 = 79 * 9 = 79', truncated=True) == []  # cut-off line ignored
+    for name in steps_prompts():  # every worked example in our prompts is step-correct
+        assert all(s['ok'] for s in steps.check(name)), name
+
+
+def steps_prompts():
+    return [a for _, a in prompts.EMBEDDED_EXAMPLES.values()]

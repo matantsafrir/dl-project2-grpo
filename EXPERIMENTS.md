@@ -186,6 +186,27 @@ The second round restarts the learning-rate schedule (peak 2e-5, linear decay); 
 for the data. Each run is at most 900 steps to fit the 2 h Jupyter session limit (7b/7c reuse the reference
 adapter instead of one 1,500-step run). Step-0 validation of 7b/7c should equal the reference (99.0%).
 
+Runs: first attempt (3 runs on 2 GPUs) was cancelled by the system 5 min in; second attempt finished 7a and 7b, but
+the session was cancelled ~4 min after 7a left its GPU idle, losing 7c at step ~490. 7c was rerun as a batch job
+(`sbatch slurm/burst.sbatch experiments/07c_train_round_all_qkvo_r7.sh`, 40 min on an A100). All A100.
+
+| run | all | easy | med | hard | `a*b-c` | vs reference (fixed / broke) |
+|---|---|---|---|---|---|---|
+| reference lora_qkvo_r7 | 99.0 | 100 | 100 | 97 | 47/50 | |
+| 7a cur_qkvo_r7 | 97.3 | 100 | 98 | 94 | 44/50 | 0 / 5 |
+| **7b round_hard_qkvo_r7** | **99.3** | 100 | 100 | 98 | 48/50 | 1 / 0 |
+| 7c round_all_qkvo_r7 | 98.7 | 100 | 99 | 97 | 47/50 | 0 / 1 |
+
+- **Curriculum hurts.** Hard accuracy is stuck at ~88% through the easy and medium phases and only rises in the last
+  third, when the linearly decaying learning rate is already small; it also broke 5 questions (incl. `26 * 4`).
+- **The hard-focused round helps a little; extra training alone does not.** 7b fixes `63*73-16` and breaks nothing.
+  7b is at or above 7c at every check (mean over steps 100-600: 99.1 vs 98.4). 7c loops on `79 * 9 = 79 * 9 = ...`
+  (truncated), a failure also seen in all_r1 and 7a. Still only 2 questions apart, so modest evidence.
+- Still wrong everywhere: `57*79-22` (`57 * 70 = 4090`) and `48*64-67` (`2880 + 192 = 2072`).
+
+Recommendation (pending team decision): 7b round_hard_qkvo_r7 as the new reference (99.33%). Kaggle file via
+`sbatch slurm/burst.sbatch experiments/07k_kaggle_submission.sh`. Rejected: curriculum order.
+
 ## Planned / ideas
 - [ ] Prompt design: plain-English arithmetic rules (order of operations, one step per line, 2-digit × 2-digit
       decomposition, "nothing after FINAL") vs. the starter prompt, on the base model first, then GRPO.

@@ -1,0 +1,23 @@
+# Experiment 10: a third training stage on top of 7b (round_hard_qkvo_r7: qkvo_r7 900 steps on all, then
+# 600 steps on medium + hard; 99.33%). +300 steps on medium + hard (300 steps = 600 of the 1,200, shuffled): the equal-length control.
+# lora.init_adapter is set by the experiment script to the latest runs/round_hard_qkvo_r7-*/adapter (7b).
+# Learning-rate schedule restarts (peak 2e-5, linear decay), as in the second round. Validation every 50 steps.
+run:
+  name: round3_medhard_qkvo_r7
+prompt:
+  template: steps_example_train
+lora:
+  r: 7
+  alpha: 14
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+data:
+  difficulties: [medium, hard]
+grpo:
+  steps: 300
+  max_completion_length: 128
+  max_prompt_length: 512
+eval:
+  every_steps: 50
+  max_new_tokens: 128
+wandb:
+  group: exp10_third_round

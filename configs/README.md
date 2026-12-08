@@ -20,6 +20,7 @@ the command line: `--set grpo.beta=0.0 lora.r=4 run.name=beta0_r4`.
 | `round_hard_qkvo_r11_top16_g8.yaml` | exp08c: the 7b round on the 8r model (start adapter set by the experiment script) |
 | `split_qkvo_r7.yaml`, `round_hard_split_qkvo_r7.yaml` | exp09 prompt A (x-tens as x-digit then x10): qkvo_r7 900 steps, then the 7b round |
 | `split_add_qkvo_r7.yaml`, `round_hard_split_add_qkvo_r7.yaml` | exp09 prompt B (A + split addition): same two stages |
+| `round3_hard_qkvo_r7.yaml`, `round3_medhard_qkvo_r7.yaml` | exp10: a third stage of 300 steps on 7b, hard only / medium + hard (control) |
 | `baseline.yaml` | exact starter-kit GRPO baseline incl. its 1.1 decoding (report comparison only) |
 
 Decoding: every config uses `eval.repetition_penalty: 1.0` (pure greedy) unless it says otherwise.

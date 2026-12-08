@@ -240,7 +240,14 @@ system with "user env retrieval failed"; cancelled and resubmitted). All A100, 4
 - **G=8 in the round: no gain.** 8b ends with exactly 7b's two errors and is lower early (98.0/98.3 at steps 100/200).
   Not slower on an A100 (43 min vs. 45). No support on validation for G=8 here.
 - `57*79-22` and `48*64-67` remain wrong in every run (now also `2072 - 67 = 2005`).
-Decision so far: 7b stays the reference; wait for 8r/8c (the merge).
+| 8r qkvo_r11_top16_g8 (rebuild) | 98.0 | 100 | 100 | 94 | 44/50 | 6 | (Jonathan's run of the same recipe: 99.0) |
+| 8c merge (8r + 7b round) | 98.33 | 100 | 100 | 95 | 45/50 | 5 | 98.0 (steps 100-600) |
+
+- **Run-to-run noise is ~1%.** The rebuild used exactly Jonathan's config and code and got 98.0% vs. his 99.0%:
+  3 questions apart from training randomness alone (and L40S vs. A100). Single-run differences of 1-3 questions are noise.
+- **The merge does not beat 7b.** The 7b round lifts the rebuilt model by one question (98.0 → 98.33) but it stays
+  below 7b (99.33); step errors 6/643 vs. 3/638.
+Decision: **7b stays the reference.** Rejected: hard-only round (8a), G=8 round (8b), merge (8c).
 
 ## Experiment 9: finer steps in the worked example (prompts A and B), judged by step-level error rates
 Question: the remaining errors are slips in x-tens products (`57 * 70 = 4090`) and 4-digit additions
@@ -266,6 +273,33 @@ Plan (`bash slurm/submit_exp09.sh base`, then `A` and/or `B`):
 2. **A / B** (`09b`+`09c` / `09d`+`09e`, chained): qkvo_r7 900 steps then the 7b round with that prompt; compared
    with 7b on validation accuracy and step-error rates.
 3. Kaggle only if step 2 is at least as good as 7b on validation.
+
+Step 1 results (untrained model; `results/exp09_prompts/step_errors_base.md`):
+
+| prompt | train acc | val acc | invalid | `a*b-c` (train) | `a*b` product right in `a*b-c` (train) | mul_tens err | mul_digit err |
+|---|---|---|---|---|---|---|---|
+| P2-train | 27.1 | 30.3 | 46% | 63.7 | 78.3% | 12.2% (64/524) | 0.8% |
+| A split | 20.2 | 21.3 | 53% | 15.3 | 6.3% | (replaced) 0/22 | 2.3% |
+| B split+add | 18.3 | 17.3 | 60% | 5.3 | 7.7% | 0/31 | 2.0% |
+
+The split itself works (x10 steps 0 errors, x-tens products disappear), but the untrained model mis-copies the
+longer example: it reuses the tens digit for the ones product (`66 * 78 = 66 * 70 + 66 * 8`, then `66 * 7 = 462`)
+and drops the final `- c`, so `a*b-c` collapses (63.7 → 15.3 / 5.3) and invalid answers rise.
+**Decision (by the rule set in advance): neither prompt goes to training.** Caveat: an untrained model is only a
+filter; P2 itself was weak untrained (29%) and training fixed it, so this does not prove the idea wrong.
+
+## Experiment 10: a third stage on hard questions (all → medium + hard → hard)
+`bash slurm/submit_exp10.sh` → `results/exp10_third_round/`, W&B group `exp10_third_round`. Both runs start from 7b
+(qkvo_r7 900 steps on all, then 600 on medium + hard: 99.33%, Kaggle 0.99444) and train 300 more steps (learning
+rate restarted), validation every 50 steps:
+
+| run | stage 3 data | question |
+|---|---|---|
+| 10a round3_hard_qkvo_r7 | hard only (600, each once) | does narrowing further to hard help? |
+| 10b round3_medhard_qkvo_r7 | medium + hard (600 of 1,200) | equal-length control: is it the focus or just more training? |
+
+Short (one pass over hard) to limit the medium drift seen in 8a. Expected effect is at the noise level (runs of the
+same recipe differ by up to ~3 questions), so judged with step errors and the training curve as well.
 
 ## Planned / ideas
 - [ ] Prompt design: plain-English arithmetic rules (order of operations, one step per line, 2-digit × 2-digit

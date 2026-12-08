@@ -209,7 +209,7 @@ Recommendation (pending team decision): 7b round_hard_qkvo_r7 as the new referen
 Kaggle public: round_hard_qkvo_r7 **0.99444** (179/180; saved-adapter validation check OK), vs. 0.98888 for lora_qkvo_r7.
 
 ## Experiment 8: improving the hard round, and merging with Jonathan's g8 model
-Queued as four batch jobs with `bash slurm/submit_exp08.sh` → `results/exp08_hard_round/`, W&B group `exp08_hard_round`.
+Queued as batch jobs with `bash slurm/submit_exp08.sh` (or e.g. `... r c` for some) → `results/exp08_hard_round/`, W&B group `exp08_hard_round`.
 Reference: 7b round_hard_qkvo_r7 (qkvo_r7 + 600 steps on medium + hard, G=4): 99.33% validation, Kaggle 0.99444.
 Jonathan's runs (W&B, 12-07, Torch L40S, our code at 50fc6c7, all P2-train / 900 steps / 2 prompts per step):
 layer placement at 946,176 params: all 24 layers r7 99.0 (ours), even12 r14 98.3, top12 r14 98.0, bot12 r14 98.0;

@@ -206,6 +206,23 @@ the session was cancelled ~4 min after 7a left its GPU idle, losing 7c at step ~
 
 Recommendation (pending team decision): 7b round_hard_qkvo_r7 as the new reference (99.33%). Kaggle file via
 `sbatch slurm/burst.sbatch experiments/07k_kaggle_submission.sh`. Rejected: curriculum order.
+Kaggle public: round_hard_qkvo_r7 **0.99444** (179/180; saved-adapter validation check OK), vs. 0.98888 for lora_qkvo_r7.
+
+## Experiment 8: improving the hard round, and merging with Jonathan's g8 model
+Queued as four batch jobs with `bash slurm/submit_exp08.sh` → `results/exp08_hard_round/`, W&B group `exp08_hard_round`.
+Reference: 7b round_hard_qkvo_r7 (qkvo_r7 + 600 steps on medium + hard, G=4): 99.33% validation, Kaggle 0.99444.
+Jonathan's runs (W&B, 12-07, Torch L40S, our code at 50fc6c7, all P2-train / 900 steps / 2 prompts per step):
+layer placement at 946,176 params: all 24 layers r7 99.0 (ours), even12 r14 98.3, top12 r14 98.0, bot12 r14 98.0;
+qkvo_r11_top16 (991,232) 99.0; qv_r24_top12 98.7; all_r5_top8 96.7. Group size on qkvo_r11_top16 (batch 2/4/6 so
+2 prompts per step): G=4 99.0 (Kaggle 0.97777), G=8 99.0 (Kaggle **0.99444**), G=12 99.0. So no validation
+evidence for his architecture; weak (Kaggle-only) evidence for G=8.
+
+| run | starts from | training | question |
+|---|---|---|---|
+| 8a round_hardonly_qkvo_r7 | lora_qkvo_r7 adapter | +600 steps, **hard only** (600, each twice), G=4 | hard only vs. medium + hard (vs. 7b) |
+| 8b round_hard_g8_qkvo_r7 | lora_qkvo_r7 adapter | +600 steps, medium + hard, **G=8** (batch 4) | G=8 in the round (vs. 7b) |
+| 8r qkvo_r11_top16_g8 | scratch | Jonathan's recipe from his W&B config: r11/alpha 22, layers 8-23, G=8, 900 steps | rebuild (his run: 99.0%) |
+| 8c round_hard_qkvo_r11_top16_g8 | 8r's adapter | +600 steps, medium + hard, G=4 (the 7b recipe) | the merge (vs. 8r and 7b) |
 
 ## Planned / ideas
 - [ ] Prompt design: plain-English arithmetic rules (order of operations, one step per line, 2-digit × 2-digit

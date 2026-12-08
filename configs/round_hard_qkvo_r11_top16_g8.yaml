@@ -1,0 +1,23 @@
+# Experiment 8c: the merge. Our hard round (exactly the 7b recipe: +600 steps on medium + hard, group size 4)
+# applied to the rebuilt Jonathan model (8r). lora.init_adapter is set by experiments/08c_*.sh to the latest
+# runs/qkvo_r11_top16_g8-*/adapter. Compared with 8r alone and with 7b.
+run:
+  name: round_hard_qkvo_r11_top16_g8
+prompt:
+  template: steps_example_train
+lora:
+  r: 11
+  alpha: 22
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+  layers: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+data:
+  difficulties: [medium, hard]
+grpo:
+  steps: 600
+  max_completion_length: 128
+  max_prompt_length: 512
+eval:
+  every_steps: 100
+  max_new_tokens: 128
+wandb:
+  group: exp08_hard_round

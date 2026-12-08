@@ -1,0 +1,24 @@
+# Experiment 8r: rebuild of Jonathan's qkvo_r11_top16_g8 (W&B run qkvo_r11_top16_g8-20261207-153821-j25931765,
+# 99.0% validation, Kaggle 0.99444), from his W&B config: identical to configs/lora_qkvo_r7.yaml except LoRA
+# rank 11 / alpha 22 on layers 8-23 only (991,232 params) and group size 8 with batch 4. Not bit-identical to his
+# run (sampling, L40S vs A100), so it is a second training of the same recipe. Started from scratch, 900 steps.
+run:
+  name: qkvo_r11_top16_g8
+prompt:
+  template: steps_example_train
+lora:
+  r: 11
+  alpha: 22
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+  layers: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+grpo:
+  steps: 900
+  num_generations: 8
+  per_device_train_batch_size: 4   # 4 x 4 accumulation = 16 completions = 2 prompts x 8 per step
+  max_completion_length: 128
+  max_prompt_length: 512
+eval:
+  every_steps: 100
+  max_new_tokens: 128
+wandb:
+  group: exp08_hard_round

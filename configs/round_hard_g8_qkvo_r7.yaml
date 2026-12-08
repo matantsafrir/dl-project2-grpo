@@ -1,0 +1,25 @@
+# Experiment 8b: like 7b (configs/round_hard_qkvo_r7.yaml) but with group size 8 instead of 4 (Jonathan's
+# setting: batch 4 so a step still has 2 questions, now with 8 answers each; ~2x compute per step).
+# Starts from the trained reference adapter lora_qkvo_r7. Compared with 7b (99.33%).
+run:
+  name: round_hard_g8_qkvo_r7
+prompt:
+  template: steps_example_train
+lora:
+  r: 7
+  alpha: 14
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+  init_adapter: runs/lora_qkvo_r7-20261206-111216-j60057/adapter
+data:
+  difficulties: [medium, hard]
+grpo:
+  steps: 600
+  num_generations: 8
+  per_device_train_batch_size: 4   # 4 x 4 accumulation = 16 completions = 2 prompts x 8 per step
+  max_completion_length: 128
+  max_prompt_length: 512
+eval:
+  every_steps: 100
+  max_new_tokens: 128
+wandb:
+  group: exp08_hard_round

@@ -69,13 +69,6 @@ def _rules_with_example(example):
     return RULES + '\n\nExample: ' + q + '\n' + a + '\n\nNow calculate {expression}.'
 
 
-# Worked examples written inside the user text (not as chat turns), checked by the tests.
-EMBEDDED_EXAMPLES = {
-    'steps_example': EXAMPLE_HARD, 'steps_example_train': EXAMPLE_HARD_TRAIN,
-    'steps_split_train': EXAMPLE_HARD_TRAIN_SPLIT, 'steps_split_add_train': EXAMPLE_HARD_TRAIN_SPLIT_ADD,
-    'steps_example_split_train': EXAMPLE_HARD_SPLIT_TRAIN,
-}
-
 RULES_SPLIT = (
     'Solve arithmetic step by step, one operation per line, following the order of operations '
     '(parentheses first, then multiplication, then addition and subtraction). To add or subtract '
@@ -92,6 +85,14 @@ EXAMPLE_HARD_SPLIT_TRAIN = (
     '1908 - 69 = 1908 - 60 - 9 = 1848 - 9 = 1839\n'
     'FINAL: 1839',
 )
+
+
+# Worked examples written inside the user text (not as chat turns), checked by the tests.
+EMBEDDED_EXAMPLES = {
+    'steps_example': EXAMPLE_HARD, 'steps_example_train': EXAMPLE_HARD_TRAIN,
+    'steps_split_train': EXAMPLE_HARD_TRAIN_SPLIT, 'steps_split_add_train': EXAMPLE_HARD_TRAIN_SPLIT_ADD,
+    'steps_example_split_train': EXAMPLE_HARD_SPLIT_TRAIN,
+}
 TEMPLATES = {
     # P0. Verbatim starter-kit prompt (reward.py: messages()).
     'starter': PromptTemplate(

@@ -1,0 +1,77 @@
+{
+  "n": 300,
+  "invalid_rate": 0.0,
+  "truncated_rate": 0.0,
+  "mean_tokens": 28.91,
+  "format_counts": {
+    "ok": 300
+  },
+  "accuracy": 0.99,
+  "by_difficulty": {
+    "easy": {
+      "acc": 1.0,
+      "n": 100
+    },
+    "hard": {
+      "acc": 0.97,
+      "n": 100
+    },
+    "medium": {
+      "acc": 1.0,
+      "n": 100
+    }
+  },
+  "by_template": {
+    "(N - N) * N": {
+      "acc": 1.0,
+      "n": 50
+    },
+    "N * N": {
+      "acc": 1.0,
+      "n": 50
+    },
+    "N * N - N": {
+      "acc": 0.94,
+      "n": 50
+    },
+    "N + N": {
+      "acc": 1.0,
+      "n": 50
+    },
+    "N + N * N": {
+      "acc": 1.0,
+      "n": 50
+    },
+    "N - N": {
+      "acc": 1.0,
+      "n": 50
+    }
+  },
+  "wrong_but_valid_rate": 0.01,
+  "inference": {
+    "adapter": "runs/qkvo_r11_top16-20261207-125751-j25914771/adapter",
+    "prompt_template_name": "steps_example_train",
+    "prompt_template": {
+      "user": "Solve arithmetic step by step, one operation per line, following the order of operations (parentheses first, then multiplication, then addition and subtraction). To multiply two 2-digit numbers, split the second number into tens and ones. End with the final answer alone on the last line as FINAL: <integer>, and write nothing after it.\n\nExample: 36 * 53 - 69\n36 * 53 = 36 * 50 + 36 * 3 = 1800 + 108 = 1908\n1908 - 69 = 1839\nFINAL: 1839\n\nNow calculate {expression}.",
+      "system": null,
+      "examples": []
+    },
+    "max_new_tokens": 128,
+    "repetition_penalty": 1.0,
+    "decoding_overridden": [],
+    "batch_size": 32,
+    "data": "data/validation.csv",
+    "seconds": 10.238726707175374,
+    "lora_parameters": 991232,
+    "python": "3.10.20",
+    "host": "gl054.hpc.nyu.edu",
+    "git_commit": "50fc6c7dfc87625ef9377180c92ce48d69573e7e",
+    "slurm_job_id": "25930609",
+    "torch": "2.14.1+cu130",
+    "transformers": "4.52.4",
+    "trl": "0.18.1",
+    "peft": "0.15.2",
+    "cuda": "13.0",
+    "gpu": "NVIDIA L40S"
+  }
+}

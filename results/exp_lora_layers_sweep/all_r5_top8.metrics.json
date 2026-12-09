@@ -1,0 +1,68 @@
+{
+  "n": 300,
+  "invalid_rate": 0.006666666666666667,
+  "truncated_rate": 0.006666666666666667,
+  "mean_tokens": 29.936666666666667,
+  "format_counts": {
+    "ok": 298,
+    "no_final": 2
+  },
+  "accuracy": 0.9666666666666667,
+  "by_difficulty": {
+    "easy": {
+      "acc": 1.0,
+      "n": 100
+    },
+    "hard": {
+      "acc": 0.93,
+      "n": 100
+    },
+    "medium": {
+      "acc": 0.97,
+      "n": 100
+    }
+  },
+  "by_template": {
+    "(N - N) * N": {
+      "acc": 1.0,
+      "n": 50
+    },
+    "N * N": {
+      "acc": 0.94,
+      "n": 50
+    },
+    "N * N - N": {
+      "acc": 0.86,
+      "n": 50
+    },
+    "N + N": {
+      "acc": 1.0,
+      "n": 50
+    },
+    "N + N * N": {
+      "acc": 1.0,
+      "n": 50
+    },
+    "N - N": {
+      "acc": 1.0,
+      "n": 50
+    }
+  },
+  "wrong_but_valid_rate": 0.02666666666666667,
+  "inference": {
+    "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "dtype": "auto",
+    "attn_implementation": "sdpa",
+    "prompt_template_name": "steps_example_train",
+    "prompt_template": {
+      "user": "Solve arithmetic step by step, one operation per line, following the order of operations (parentheses first, then multiplication, then addition and subtraction). To multiply two 2-digit numbers, split the second number into tens and ones. End with the final answer alone on the last line as FINAL: <integer>, and write nothing after it.\n\nExample: 36 * 53 - 69\n36 * 53 = 36 * 50 + 36 * 3 = 1800 + 108 = 1908\n1908 - 69 = 1839\nFINAL: 1839\n\nNow calculate {expression}.",
+      "system": null,
+      "examples": []
+    },
+    "max_new_tokens": 128,
+    "repetition_penalty": 1.0,
+    "batch_size": 32,
+    "adapter": "/scratch/yd3245/projects/DeepLearning/GRPO/dl-project2-grpo/runs/all_r5_top8-20261207-125932-j25914610/adapter",
+    "decoding_overridden": false
+  }
+}

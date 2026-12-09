@@ -51,7 +51,9 @@ def _terms(expr):
 
 
 def _factors(term):
-    return [f.strip() for f in term.split('*')] if '(' not in term else [term]
+    if '(' in term or len(_terms(term)[0]) > 1:
+        return [term]
+    return [f.strip() for f in term.split('*')]
 
 
 def _is_int(x):

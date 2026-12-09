@@ -69,12 +69,30 @@ def _rules_with_example(example):
     return RULES + '\n\nExample: ' + q + '\n' + a + '\n\nNow calculate {expression}.'
 
 
+RULES_SPLIT = (
+    'Solve arithmetic step by step, one operation per line, following the order of operations '
+    '(parentheses first, then multiplication, then addition and subtraction). To add or subtract '
+    'a 2-digit number, split it into tens and ones. To multiply two 2-digit numbers, split both '
+    'into tens and ones. End with the final answer alone on the last line as FINAL: <integer>, '
+    'and write nothing after it.'
+)
+EXAMPLE_HARD_SPLIT_TRAIN = (
+    '36 * 53 - 69',
+    '36 * 53 = 36 * 50 + 36 * 3\n'
+    '36 * 50 = 30 * 50 + 6 * 50 = 1500 + 300 = 1800\n'
+    '36 * 3 = 30 * 3 + 6 * 3 = 90 + 18 = 108\n'
+    '1800 + 108 = 1908\n'
+    '1908 - 69 = 1908 - 60 - 9 = 1848 - 9 = 1839\n'
+    'FINAL: 1839',
+)
+
+
 # Worked examples written inside the user text (not as chat turns), checked by the tests.
 EMBEDDED_EXAMPLES = {
     'steps_example': EXAMPLE_HARD, 'steps_example_train': EXAMPLE_HARD_TRAIN,
     'steps_split_train': EXAMPLE_HARD_TRAIN_SPLIT, 'steps_split_add_train': EXAMPLE_HARD_TRAIN_SPLIT_ADD,
+    'steps_example_split_train': EXAMPLE_HARD_SPLIT_TRAIN,
 }
-
 TEMPLATES = {
     # P0. Verbatim starter-kit prompt (reward.py: messages()).
     'starter': PromptTemplate(
@@ -98,6 +116,11 @@ TEMPLATES = {
     # P2-train-A / P2-train-B (experiment 9): identical to P2-train except the worked example's steps.
     'steps_split_train': PromptTemplate(user=_rules_with_example(EXAMPLE_HARD_TRAIN_SPLIT)),
     'steps_split_add_train': PromptTemplate(user=_rules_with_example(EXAMPLE_HARD_TRAIN_SPLIT_ADD)),
+    # P2-split-train. Finer tens/ones split across lines for 2-digit products, additions, and subtractions.
+    'steps_example_split_train': PromptTemplate(
+        user=RULES_SPLIT + '\n\nExample: ' + EXAMPLE_HARD_SPLIT_TRAIN[0] + '\n' + EXAMPLE_HARD_SPLIT_TRAIN[1]
+             + '\n\nNow calculate {expression}.',
+    ),
     # P3. Rules as the system message, two worked examples as earlier chat turns.
     'steps_fewshot': PromptTemplate(
         system=RULES,

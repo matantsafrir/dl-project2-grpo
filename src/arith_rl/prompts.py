@@ -53,6 +53,28 @@ EXAMPLE_ORDER = ('38 + 6 * 7', '6 * 7 = 42\n38 + 42 = 80\nFINAL: 80')
 EXAMPLE_HARD_TRAIN = ('36 * 53 - 69',
                       '36 * 53 = 36 * 50 + 36 * 3 = 1800 + 108 = 1908\n1908 - 69 = 1839\nFINAL: 1839')
 EXAMPLE_ORDER_TRAIN = ('13 + 7 * 8', '7 * 8 = 56\n13 + 56 = 69\nFINAL: 69')
+# Experiment 9: the same training question with finer steps. The remaining errors are slips in x-tens
+# products (57 * 70 = 4090) and 4-digit additions (2880 + 192 = 2072), so A writes x-tens as x-digit then x10,
+# and B also splits the addition into hundreds and the rest.
+EXAMPLE_HARD_TRAIN_SPLIT = ('36 * 53 - 69',
+                            '36 * 53 = 36 * 50 + 36 * 3\n36 * 50 = 36 * 5 * 10 = 180 * 10 = 1800\n36 * 3 = 108\n'
+                            '1800 + 108 = 1908\n1908 - 69 = 1839\nFINAL: 1839')
+EXAMPLE_HARD_TRAIN_SPLIT_ADD = ('36 * 53 - 69',
+                                '36 * 53 = 36 * 50 + 36 * 3\n36 * 50 = 36 * 5 * 10 = 180 * 10 = 1800\n36 * 3 = 108\n'
+                                '1800 + 108 = 1800 + 100 + 8 = 1900 + 8 = 1908\n1908 - 69 = 1839\nFINAL: 1839')
+
+
+def _rules_with_example(example):
+    q, a = example
+    return RULES + '\n\nExample: ' + q + '\n' + a + '\n\nNow calculate {expression}.'
+
+
+# Worked examples written inside the user text (not as chat turns), checked by the tests.
+EMBEDDED_EXAMPLES = {
+    'steps_example': EXAMPLE_HARD, 'steps_example_train': EXAMPLE_HARD_TRAIN,
+    'steps_split_train': EXAMPLE_HARD_TRAIN_SPLIT, 'steps_split_add_train': EXAMPLE_HARD_TRAIN_SPLIT_ADD,
+    'steps_example_split_train': EXAMPLE_HARD_SPLIT_TRAIN,
+}
 
 RULES_SPLIT = (
     'Solve arithmetic step by step, one operation per line, following the order of operations '
@@ -89,10 +111,10 @@ TEMPLATES = {
         user=RULES + '\n\nExample: ' + EXAMPLE_HARD[0] + '\n' + EXAMPLE_HARD[1] + '\n\nNow calculate {expression}.',
     ),
     # P2-train. Identical to P2, but the worked example is a training question.
-    'steps_example_train': PromptTemplate(
-        user=RULES + '\n\nExample: ' + EXAMPLE_HARD_TRAIN[0] + '\n' + EXAMPLE_HARD_TRAIN[1]
-             + '\n\nNow calculate {expression}.',
-    ),
+    'steps_example_train': PromptTemplate(user=_rules_with_example(EXAMPLE_HARD_TRAIN)),
+    # P2-train-A / P2-train-B (experiment 9): identical to P2-train except the worked example's steps.
+    'steps_split_train': PromptTemplate(user=_rules_with_example(EXAMPLE_HARD_TRAIN_SPLIT)),
+    'steps_split_add_train': PromptTemplate(user=_rules_with_example(EXAMPLE_HARD_TRAIN_SPLIT_ADD)),
     # P2-split-train. Finer tens/ones split across lines for 2-digit products, additions, and subtractions.
     'steps_example_split_train': PromptTemplate(
         user=RULES_SPLIT + '\n\nExample: ' + EXAMPLE_HARD_SPLIT_TRAIN[0] + '\n' + EXAMPLE_HARD_SPLIT_TRAIN[1]

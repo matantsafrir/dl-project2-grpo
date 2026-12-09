@@ -186,6 +186,121 @@ The second round restarts the learning-rate schedule (peak 2e-5, linear decay); 
 for the data. Each run is at most 900 steps to fit the 2 h Jupyter session limit (7b/7c reuse the reference
 adapter instead of one 1,500-step run). Step-0 validation of 7b/7c should equal the reference (99.0%).
 
+Runs: first attempt (3 runs on 2 GPUs) was cancelled by the system 5 min in; second attempt finished 7a and 7b, but
+the session was cancelled ~4 min after 7a left its GPU idle, losing 7c at step ~490. 7c was rerun as a batch job
+(`sbatch slurm/burst.sbatch experiments/07c_train_round_all_qkvo_r7.sh`, 40 min on an A100). All A100.
+
+| run | all | easy | med | hard | `a*b-c` | vs reference (fixed / broke) |
+|---|---|---|---|---|---|---|
+| reference lora_qkvo_r7 | 99.0 | 100 | 100 | 97 | 47/50 | |
+| 7a cur_qkvo_r7 | 97.3 | 100 | 98 | 94 | 44/50 | 0 / 5 |
+| **7b round_hard_qkvo_r7** | **99.3** | 100 | 100 | 98 | 48/50 | 1 / 0 |
+| 7c round_all_qkvo_r7 | 98.7 | 100 | 99 | 97 | 47/50 | 0 / 1 |
+
+- **Curriculum hurts.** Hard accuracy is stuck at ~88% through the easy and medium phases and only rises in the last
+  third, when the linearly decaying learning rate is already small; it also broke 5 questions (incl. `26 * 4`).
+- **The hard-focused round helps a little; extra training alone does not.** 7b fixes `63*73-16` and breaks nothing.
+  7b is at or above 7c at every check (mean over steps 100-600: 99.1 vs 98.4). 7c loops on `79 * 9 = 79 * 9 = ...`
+  (truncated), a failure also seen in all_r1 and 7a. Still only 2 questions apart, so modest evidence.
+- Still wrong everywhere: `57*79-22` (`57 * 70 = 4090`) and `48*64-67` (`2880 + 192 = 2072`).
+
+Recommendation (pending team decision): 7b round_hard_qkvo_r7 as the new reference (99.33%). Kaggle file via
+`sbatch slurm/burst.sbatch experiments/07k_kaggle_submission.sh`. Rejected: curriculum order.
+Kaggle public: round_hard_qkvo_r7 **0.99444** (179/180; saved-adapter validation check OK), vs. 0.98888 for lora_qkvo_r7.
+
+## Experiment 8: improving the hard round, and merging with Jonathan's g8 model
+Queued as batch jobs with `bash slurm/submit_exp08.sh` (or e.g. `... r c` for some) → `results/exp08_hard_round/`, W&B group `exp08_hard_round`.
+Reference: 7b round_hard_qkvo_r7 (qkvo_r7 + 600 steps on medium + hard, G=4): 99.33% validation, Kaggle 0.99444.
+Jonathan's runs (W&B, 12-07, Torch L40S, our code at 50fc6c7, all P2-train / 900 steps / 2 prompts per step):
+layer placement at 946,176 params: all 24 layers r7 99.0 (ours), even12 r14 98.3, top12 r14 98.0, bot12 r14 98.0;
+qkvo_r11_top16 (991,232) 99.0; qv_r24_top12 98.7; all_r5_top8 96.7. Group size on qkvo_r11_top16 (batch 2/4/6 so
+2 prompts per step): G=4 99.0 (Kaggle 0.97777), G=8 99.0 (Kaggle **0.99444**), G=12 99.0. So no validation
+evidence for his architecture; weak (Kaggle-only) evidence for G=8.
+
+| run | starts from | training | question |
+|---|---|---|---|
+| 8a round_hardonly_qkvo_r7 | lora_qkvo_r7 adapter | +600 steps, **hard only** (600, each twice), G=4 | hard only vs. medium + hard (vs. 7b) |
+| 8b round_hard_g8_qkvo_r7 | lora_qkvo_r7 adapter | +600 steps, medium + hard, **G=8** (batch 4) | G=8 in the round (vs. 7b) |
+| 8r qkvo_r11_top16_g8 | scratch | Jonathan's recipe from his W&B config: r11/alpha 22, layers 8-23, G=8, 900 steps | rebuild (his run: 99.0%) |
+| 8c round_hard_qkvo_r11_top16_g8 | 8r's adapter | +600 steps, medium + hard, G=4 (the 7b recipe) | the merge (vs. 8r and 7b) |
+
+First submission: 8a and 8b finished; 8r failed at start (three jobs copied the same reference files at the same
+second and `cp` collided; copies are now allowed to fail) and was resubmitted with 8c (one attempt was held by the
+system with "user env retrieval failed"; cancelled and resubmitted). All A100, 43-46 min each.
+
+| run | all | easy | med | hard | `a*b-c` | wrong (of 300) | mean val, steps 100-600 |
+|---|---|---|---|---|---|---|---|
+| lora_qkvo_r7 (start) | 99.0 | 100 | 100 | 97 | 47/50 | 3 | |
+| **7b** medium + hard, G=4 | **99.33** | 100 | 100 | 98 | 48/50 | 2 | **99.11** |
+| 8a hard only, G=4 | 99.0 | 100 | 99 | 98 | 48/50 | 3 | 98.78 |
+| 8b medium + hard, G=8 | 99.33 | 100 | 100 | 98 | 48/50 | 2 (same two as 7b) | 98.83 |
+
+- **Hard only: no gain on hard, and medium drifts.** 8a fixes the same `63*73-16` as 7b but loops on `79 * 9 = 79 * 9 ...`
+  (medium 100 → 99 from step 300 on): the forgetting we expected without medium questions. Rejected.
+- **G=8 in the round: no gain.** 8b ends with exactly 7b's two errors and is lower early (98.0/98.3 at steps 100/200).
+  Not slower on an A100 (43 min vs. 45). No support on validation for G=8 here.
+- `57*79-22` and `48*64-67` remain wrong in every run (now also `2072 - 67 = 2005`).
+| 8r qkvo_r11_top16_g8 (rebuild) | 98.0 | 100 | 100 | 94 | 44/50 | 6 | (Jonathan's run of the same recipe: 99.0) |
+| 8c merge (8r + 7b round) | 98.33 | 100 | 100 | 95 | 45/50 | 5 | 98.0 (steps 100-600) |
+
+- **Run-to-run noise is ~1%.** The rebuild used exactly Jonathan's config and code and got 98.0% vs. his 99.0%:
+  3 questions apart from training randomness alone (and L40S vs. A100). Single-run differences of 1-3 questions are noise.
+- **The merge does not beat 7b.** The 7b round lifts the rebuilt model by one question (98.0 → 98.33) but it stays
+  below 7b (99.33); step errors 6/643 vs. 3/638.
+Decision: **7b stays the reference.** Rejected: hard-only round (8a), G=8 round (8b), merge (8c).
+
+## Experiment 9: finer steps in the worked example (prompts A and B), judged by step-level error rates
+Question: the remaining errors are slips in x-tens products (`57 * 70 = 4090`) and 4-digit additions
+(`2880 + 192 = 2072`). Does writing those steps more finely in the prompt's worked example reduce such slips **in
+general**? To avoid tuning to the 2 known validation questions, prompts are judged by step-level error rates over
+hundreds of questions (`scripts/step_errors.py`, `src/arith_rl/steps.py`: every `=` in a completion is checked and
+classified as mul_digit / mul_pow10 / mul_tens / mul_2x2 / add / sub / multi / rewrite; analysis only, never used in
+training or inference). Same training question `36 * 53 - 69` as P2-train; only its steps differ:
+
+| prompt | worked example steps |
+|---|---|
+| P2-train `steps_example_train` | `36 * 53 = 36 * 50 + 36 * 3 = 1800 + 108 = 1908` |
+| A `steps_split_train` | `36 * 53 = 36 * 50 + 36 * 3` / `36 * 50 = 36 * 5 * 10 = 180 * 10 = 1800` / `36 * 3 = 108` / `1800 + 108 = 1908` |
+| B `steps_split_add_train` | A, with `1800 + 108 = 1800 + 100 + 8 = 1900 + 8 = 1908` |
+
+Step-error baseline (validation, existing models): 7b 3 wrong of 638 checked steps (mul_tens 1/49, add 1/145,
+sub 1/150; mul_digit 0/195); P2-train q,v r8: mul_tens 2/49, add 2/145.
+
+Plan (`bash slurm/submit_exp09.sh base`, then `A` and/or `B`):
+1. **base** (`09a`): untrained model x 3 prompts on train (1,800) + validation; accuracy and step-error rates.
+   Decision rule (set in advance): a prompt goes to step 2 only if its mul_tens and/or add error rate is clearly
+   lower than P2-train's and it is not worse in format (invalid rate) or final accuracy.
+2. **A / B** (`09b`+`09c` / `09d`+`09e`, chained): qkvo_r7 900 steps then the 7b round with that prompt; compared
+   with 7b on validation accuracy and step-error rates.
+3. Kaggle only if step 2 is at least as good as 7b on validation.
+
+Step 1 results (untrained model; `results/exp09_prompts/step_errors_base.md`):
+
+| prompt | train acc | val acc | invalid | `a*b-c` (train) | `a*b` product right in `a*b-c` (train) | mul_tens err | mul_digit err |
+|---|---|---|---|---|---|---|---|
+| P2-train | 27.1 | 30.3 | 46% | 63.7 | 78.3% | 12.2% (64/524) | 0.8% |
+| A split | 20.2 | 21.3 | 53% | 15.3 | 6.3% | (replaced) 0/22 | 2.3% |
+| B split+add | 18.3 | 17.3 | 60% | 5.3 | 7.7% | 0/31 | 2.0% |
+
+The split itself works (x10 steps 0 errors, x-tens products disappear), but the untrained model mis-copies the
+longer example: it reuses the tens digit for the ones product (`66 * 78 = 66 * 70 + 66 * 8`, then `66 * 7 = 462`)
+and drops the final `- c`, so `a*b-c` collapses (63.7 → 15.3 / 5.3) and invalid answers rise.
+**Decision (by the rule set in advance): neither prompt goes to training.** Caveat: an untrained model is only a
+filter; P2 itself was weak untrained (29%) and training fixed it, so this does not prove the idea wrong.
+
+## Experiment 10: a third stage on hard questions (all → medium + hard → hard)
+`bash slurm/submit_exp10.sh` → `results/exp10_third_round/`, W&B group `exp10_third_round`. Both runs start from 7b
+(qkvo_r7 900 steps on all, then 600 on medium + hard: 99.33%, Kaggle 0.99444) and train 300 more steps (learning
+rate restarted), validation every 50 steps:
+
+| run | stage 3 data | question |
+|---|---|---|
+| 10a round3_hard_qkvo_r7 | hard only (600, each once) | does narrowing further to hard help? |
+| 10b round3_medhard_qkvo_r7 | medium + hard (600 of 1,200) | equal-length control: is it the focus or just more training? |
+
+Short (one pass over hard) to limit the medium drift seen in 8a. Expected effect is at the noise level (runs of the
+same recipe differ by up to ~3 questions), so judged with step errors and the training curve as well.
+
 ## Planned / ideas
 - [ ] Prompt design: plain-English arithmetic rules (order of operations, one step per line, 2-digit × 2-digit
       decomposition, "nothing after FINAL") vs. the starter prompt, on the base model first, then GRPO.

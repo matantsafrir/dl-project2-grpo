@@ -1,0 +1,19 @@
+# Experiment 9, prompt B (A + the addition split into hundreds and the rest): identical to configs/lora_qkvo_r7.yaml (900 steps
+# from scratch, q,k,v,o rank 7) except the prompt template 'steps_split_add_train' (only the worked example's steps differ).
+run:
+  name: split_add_qkvo_r7
+prompt:
+  template: steps_split_add_train
+lora:
+  r: 7
+  alpha: 14
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+grpo:
+  steps: 900
+  max_completion_length: 128
+  max_prompt_length: 512
+eval:
+  every_steps: 100
+  max_new_tokens: 128
+wandb:
+  group: exp09_prompts

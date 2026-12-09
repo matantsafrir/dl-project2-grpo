@@ -1,0 +1,11 @@
+{
+  "trainable_parameters": 946176,
+  "train_seconds": 1187.272283134982,
+  "peak_allocated_gib_train": 1.423121452331543,
+  "gpu": "NVIDIA L40S",
+  "steps": 900,
+  "prompts_seen": 1800,
+  "seed": 42,
+  "final_val_accuracy": 0.9833333333333333,
+  "wandb_url": "https://forge.coreweave.com/wandb/the_distillers/dl-project2-grpo/runs/xhd9z8ho"
+}

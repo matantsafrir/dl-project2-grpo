@@ -54,6 +54,22 @@ EXAMPLE_HARD_TRAIN = ('36 * 53 - 69',
                       '36 * 53 = 36 * 50 + 36 * 3 = 1800 + 108 = 1908\n1908 - 69 = 1839\nFINAL: 1839')
 EXAMPLE_ORDER_TRAIN = ('13 + 7 * 8', '7 * 8 = 56\n13 + 56 = 69\nFINAL: 69')
 
+RULES_SPLIT = (
+    'Solve arithmetic step by step, one operation per line, following the order of operations '
+    '(parentheses first, then multiplication, then addition and subtraction). To add or subtract '
+    'a 2-digit number, split it into tens and ones. To multiply two 2-digit numbers, split both '
+    'into tens and ones. End with the final answer alone on the last line as FINAL: <integer>, '
+    'and write nothing after it.'
+)
+EXAMPLE_HARD_SPLIT_TRAIN = (
+    '36 * 53 - 69',
+    '36 * 53 = 36 * 50 + 36 * 3\n'
+    '36 * 50 = 30 * 50 + 6 * 50 = 1500 + 300 = 1800\n'
+    '36 * 3 = 30 * 3 + 6 * 3 = 90 + 18 = 108\n'
+    '1800 + 108 = 1908\n'
+    '1908 - 69 = 1908 - 60 - 9 = 1848 - 9 = 1839\n'
+    'FINAL: 1839',
+)
 TEMPLATES = {
     # P0. Verbatim starter-kit prompt (reward.py: messages()).
     'starter': PromptTemplate(
@@ -75,6 +91,11 @@ TEMPLATES = {
     # P2-train. Identical to P2, but the worked example is a training question.
     'steps_example_train': PromptTemplate(
         user=RULES + '\n\nExample: ' + EXAMPLE_HARD_TRAIN[0] + '\n' + EXAMPLE_HARD_TRAIN[1]
+             + '\n\nNow calculate {expression}.',
+    ),
+    # P2-split-train. Finer tens/ones split across lines for 2-digit products, additions, and subtractions.
+    'steps_example_split_train': PromptTemplate(
+        user=RULES_SPLIT + '\n\nExample: ' + EXAMPLE_HARD_SPLIT_TRAIN[0] + '\n' + EXAMPLE_HARD_SPLIT_TRAIN[1]
              + '\n\nNow calculate {expression}.',
     ),
     # P3. Rules as the system message, two worked examples as earlier chat turns.

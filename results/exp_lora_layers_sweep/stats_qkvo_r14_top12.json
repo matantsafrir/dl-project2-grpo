@@ -1,0 +1,11 @@
+{
+  "trainable_parameters": 946176,
+  "train_seconds": 1094.8104009861127,
+  "peak_allocated_gib_train": 1.4100723266601562,
+  "gpu": "NVIDIA L40S",
+  "steps": 900,
+  "prompts_seen": 1800,
+  "seed": 42,
+  "final_val_accuracy": 0.98,
+  "wandb_url": "https://forge.coreweave.com/wandb/the_distillers/dl-project2-grpo/runs/iiv298kh"
+}

@@ -1,0 +1,11 @@
+{
+  "trainable_parameters": 991232,
+  "train_seconds": 1231.2729919841513,
+  "peak_allocated_gib_train": 1.4149599075317383,
+  "gpu": "NVIDIA L40S",
+  "steps": 900,
+  "prompts_seen": 1800,
+  "seed": 42,
+  "final_val_accuracy": 0.99,
+  "wandb_url": "https://forge.coreweave.com/wandb/the_distillers/dl-project2-grpo/runs/67xhbe13"
+}

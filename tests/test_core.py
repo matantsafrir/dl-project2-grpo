@@ -155,6 +155,8 @@ def test_template_examples_are_correct_and_unseen():
             examples.append(prompts.EXAMPLE_HARD)
         if name == 'steps_example_train':
             examples.append(prompts.EXAMPLE_HARD_TRAIN)
+        if name == 'steps_example_split_train':
+            examples.append(prompts.EXAMPLE_HARD_SPLIT_TRAIN)
         for q, a in examples:
             assert q not in heldout, f'{name}: example {q!r} is a validation/test question'
             assert parsing.parse_answer(a) == eval(q, {'__builtins__': {}}), f'{name}: wrong example {q!r}'

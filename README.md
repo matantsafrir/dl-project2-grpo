@@ -1,129 +1,95 @@
-# Deep Learning Project 2 (Fall 2026): LoRA + GRPO for Arithmetic Reasoning
+# Deep Learning Project 2 (Fall 2026): Arithmetic Reasoning with LoRA and GRPO
 
-We adapt the frozen **Qwen2.5-0.5B-Instruct** with a **LoRA adapter (≤ 1M trainable parameters)** trained by
-**GRPO** (reinforcement learning with verifiable rewards) to solve integer arithmetic questions. Predictions
-come from a single greedy completion (≤ 128 new tokens) ending in `FINAL: <integer>`.
+We train a LoRA adapter (946,176 trainable parameters, under the 1M cap) on the frozen
+**Qwen2.5-0.5B-Instruct** with **GRPO** to solve integer arithmetic questions. At inference the model writes one
+greedy completion (at most 128 new tokens): intermediate steps, then `FINAL: <integer>`.
 
-> Team: _TBD_ · Kaggle team: _TBD_ · Report: _TBD_
+**Team:** Matan Tsafrir (mt6037), Jonathan David (yd3245) · **Kaggle team:** The Distillers 2
 
-## Repository layout
-
-```
-src/arith_rl/        the package
-  parsing.py         fixed answer parser (verbatim from the starter kit) + failure diagnostics
-  prompts.py         named, fixed prompt templates
-  rewards.py         GRPO reward functions (registry)
-  data.py            CSV loading, template tagging, filtering, curriculum ordering
-  config.py          experiment config (defaults = starter baseline), YAML + CLI overrides
-  model.py           base model / LoRA construction, parameter cap check, LoRA budget math
-  evaluate.py        greedy generation, accuracy by difficulty/template, format diagnostics
-  train.py           GRPO training loop (TRL), in-training validation, run artifacts
-scripts/
-  train.py           train an adapter from a config
-  predict.py         EXACT INFERENCE SCRIPT (validation metrics or Kaggle submission)
-  lora_budget.py     parameter counts for LoRA configurations
-  collect_results.py aggregate all runs into results/summary.csv
-  compare_evals.py   table of evaluation metrics files (*.metrics.json)
-  download_model.py  pre-cache the base model (HPC login node)
-configs/             one YAML per experiment (see configs/README.md)
-slurm/               NYU HPC environment setup and job scripts
-experiments/         one bash script per experiment (see EXPERIMENTS.md)
-notebooks/           submit_job.ipynb: OOD job launcher (edit settings, Run All) · analysis.ipynb: curves,
-                     accuracies, examples · run_on_hpc.ipynb: older launcher (superseded)
-tests/               CPU-only tests (python tests/run_tests.py)
-data/                train / validation / test CSVs (from the course)
-project2_starterkit/ original starter kit, kept unmodified for reference and as the test oracle
-EXPERIMENTS.md       log of every run
-```
-
-## Setup (NYU HPC)
-
-```bash
-git clone <repo-url> && cd <repo>          # on /scratch
-# activate your Python environment (conda env / venv / overlay conda), then once:
-bash slurm/setup_env.sh                    # torch cu126 (if missing) + pinned deps + model download + tests
-wandb login                                # once; key is stored in ~/.netrc
-# for sbatch: set ENV_ACTIVATE in slurm/env.sh and --account in slurm/*.sbatch
-```
-
-Pinned versions (from the starter kit): transformers 4.52.4, trl 0.18.1, peft 0.15.2, accelerate 1.7.0,
-datasets 3.6.0; PyTorch 2.7.1 (cu126).
-
-**Weights & Biases.** Training logs to the team project (`wandb.entity: the_distillers`, `wandb.project:
-dl-project2-grpo`): every TRL metric (reward, reward std, zero-std fraction, KL, completion lengths), the greedy
-validation accuracy during training (`val/accuracy`, `val/easy|medium|hard`, `val/tpl/<template>`), a final
-summary, and a table of all final validation completions. Set `WANDB_MODE=offline` (sync later) or
-`WANDB_MODE=disabled` to opt out, or `--set wandb.enabled=false`. Use `wandb.group` / `wandb.tags` to group ablations.
-
-## Usage
-
-```bash
-mkdir -p logs
-# pipeline check after any code change (5 steps, minutes)
-sbatch slurm/train.sbatch configs/smoke.yaml
-
-# frozen base model on validation
-sbatch slurm/predict.sbatch preds/base_val --base --prompt starter --data data/validation.csv
-
-# starter-kit GRPO baseline
-sbatch slurm/train.sbatch configs/baseline.yaml
-
-# an experiment = a config file and/or command-line overrides
-sbatch slurm/train.sbatch configs/default.yaml run.name=beta0 grpo.beta=0.0
-
-# Kaggle submission from a trained adapter (prompt + decoding read from the adapter)
-sbatch slurm/predict.sbatch submissions/<name> --adapter runs/<run>/adapter --data data/test.csv
-
-# summary table of all runs
-python scripts/collect_results.py
-```
-
-**Experiments** are bash scripts in `experiments/` (documented in `EXPERIMENTS.md`):
-`00_smoke.sh` (pipeline check), `01_base_model.sh`, `02_baseline_vs_easy_wins.sh`. Run them with
-`sbatch slurm/run.sbatch bash experiments/<script>.sh`, directly in a GPU shell, or from OOD Jupyter
-with `notebooks/submit_job.ipynb`: list the script(s) in its settings cell and **Run All**. It pulls the code,
-checks packages/GPU/W&B, starts the job detached from the kernel (survives kernel restarts, no duplicate
-launches), shows live progress and prints the result table.
-`python scripts/compare_evals.py results/<exp>` prints a comparison table.
-
-Inside an interactive GPU session (OOD Jupyter terminal, or a notebook cell with `!`), the same commands run
-directly: `python scripts/train.py --config ...`, `python scripts/predict.py ...`.
-
-### What a training run writes (`runs/<name>-<timestamp>[-j<jobid>]/`)
-
-| file | contents |
+| final model `round_hard_g8_qkvo_r7` | |
 |---|---|
-| `config.yaml` | fully resolved config |
-| `env.json` | library versions, GPU, git commit, SLURM job id |
-| `history.json` | TRL logs: reward, reward_std, frac_reward_zero_std, completion lengths, clipped ratio, KL |
-| `val_history.jsonl` | greedy validation accuracy (overall / difficulty / template) during training |
-| `checkpoints/step_N/` | adapter at each in-training validation |
-| `best.json` | best in-training validation step |
-| `adapter/` | final adapter + `inference_config.json` (prompt text, decoding settings) |
-| `eval/validation_final.*` | final validation predictions, traces, metrics |
-| `stats.json` | trainable parameters, training time, peak GPU memory, GPU |
+| Validation accuracy | 99.33% (easy 100%, medium 100%, hard 98%) |
+| Kaggle | public 0.99444 · private 0.98095 |
+| LoRA | q,k,v,o projections, rank 7, alpha 14, all 24 layers: 946,176 parameters |
 
-## Competition rules we enforce in code
+## Deliverables
 
-- Trainable parameters are counted and asserted ≤ 1,000,000 before training (`model.apply_lora`).
-- Inference is one greedy completion, `max_new_tokens ≤ 128` (asserted), a fixed prompt template, and the
-  unmodified starter parser. The prompt never contains the row ID or difficulty (`prompts.validate_template`).
-- The prompt and decoding settings used at inference are read from the adapter's `inference_config.json`,
-  so the submission always uses the same prompt as training.
-- Training uses `data/train.csv` only. Validation is used only for evaluation and model selection.
-  No external data, generated problems, or answer computation at inference.
+| | |
+|---|---|
+| Final LoRA adapter | `adapters/round_hard_g8_qkvo_r7/` |
+| Final submission CSV | `submissions/round_hard_g8_qkvo_r7.csv` |
+| Exact inference script | `scripts/predict.py` |
+| Notebook (trainable params, validation accuracy overall and by difficulty, submission check, training curve) | `notebooks/final_model.ipynb` |
+| Report source | `report/main.tex` |
+| Every run in the report: config, script, results | `EXPERIMENTS.md` |
 
-## Notes
+## Setup
 
-- **Repetition penalty.** Qwen2.5-0.5B-Instruct's `generation_config.json` sets `repetition_penalty=1.1`,
-  which greedy `generate` applies (the starter inherits it), while TRL samples during training with 1.0.
-  The penalty discourages repeating digits already seen in the prompt or working, which hurts arithmetic.
-  **We decode with 1.0** (pure greedy, matching training). `configs/baseline.yaml` pins the starter value
-  (`null` = model default) so the supplied baseline is reported faithfully.
+A CUDA GPU is required. Inside your Python environment (Python 3.11):
+
+```bash
+bash slurm/setup_env.sh    # PyTorch 2.7.1 + requirements.txt (transformers 4.52.4, trl 0.18.1, peft 0.15.2),
+                           # downloads the base model, runs the CPU tests
+wandb login                # optional; or disable logging with: export WANDB_MODE=disabled
+```
+
+## Reproduce the final model
+
+Two training rounds (seed 42; about 2 h in total on one A100):
+
+```bash
+# Round 1: 900 steps on all training questions (lora_qkvo_r7)
+python scripts/train.py --config configs/lora_qkvo_r7.yaml
+
+# Round 2: 600 more steps on medium + hard questions, group size 8, starting from round 1's adapter
+python scripts/train.py --config configs/round_hard_g8_qkvo_r7.yaml \
+  --set lora.init_adapter=$(ls -td runs/lora_qkvo_r7-* | head -1)/adapter
+```
+
+Each run writes `runs/<name>-<timestamp>/`: the adapter (`adapter/`, with the prompt and decoding settings in
+`inference_config.json`), validation answers and metrics (`eval/`), and validation accuracy every 100 steps
+(`val_history.jsonl`).
+
+## Predict
+
+```bash
+# validation accuracy (overall, by difficulty, by template)
+python scripts/predict.py --adapter adapters/round_hard_g8_qkvo_r7 --data data/validation.csv --output preds/validation
+
+# Kaggle submission
+python scripts/predict.py --adapter adapters/round_hard_g8_qkvo_r7 --data data/test.csv --output submissions/round_hard_g8_qkvo_r7
+```
+
+The prompt and decoding settings come from the adapter, so inference always uses the training prompt.
+
+## Repository
+
+```
+src/arith_rl/        code: prompts, rewards, data, config, model (LoRA), training (TRL GRPO), evaluation
+  parsing.py         answer parser, identical in behaviour to the starter kit's (tested)
+scripts/             train.py, predict.py, lora_budget.py (LoRA parameter counts),
+                     step_errors.py (checks every intermediate step of saved answers), result tables
+configs/             one YAML per run (see configs/README.md)
+experiments/         one bash script per experiment, as listed in EXPERIMENTS.md
+results/             saved metrics and validation answers of the runs in the report
+slurm/               NYU HPC job scripts
+notebooks/           final_model.ipynb (above) · submit_job.ipynb (our HPC launcher)
+tests/               CPU tests: python tests/run_tests.py
+data/                train / validation / test CSVs from the course
+project2_starterkit/ the course starter kit, unmodified
+```
+
+## Rules enforced in code
+
+- Trainable parameters are counted and checked to be at most 1,000,000 before training.
+- Training uses `data/train.csv` only; validation is used only for evaluation and model selection.
+- Inference: one greedy completion, at most 128 new tokens, a fixed prompt that never contains the row ID or
+  difficulty, and the starter kit's parser. No calculators or tools.
 
 ## Citations
 
-- Qwen2.5 (Qwen Team, 2024); LoRA (Hu et al., 2021); GRPO / DeepSeekMath (Shao et al., 2024).
-- Hugging Face TRL, PEFT, Transformers.
-- Course starter kit (`project2_starterkit/`): baseline training/inference script, reward and parser.
-- Parts of this codebase were written with the assistance of Claude Code (Anthropic).
+- Qwen2.5 (Qwen Team, 2024); LoRA (Hu et al., 2021); GRPO (Shao et al., 2024).
+- Hugging Face Transformers, TRL and PEFT.
+- The course starter kit (`project2_starterkit/`): baseline recipe, reward and parser.
+- **Use of AI tools:** we used Claude Code (Anthropic) to help write and debug our code, analyze run logs and
+  edit the report. We reviewed all code and checked every reported number against our run logs.

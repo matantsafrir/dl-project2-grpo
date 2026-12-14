@@ -1,0 +1,20 @@
+# LoRA layer placement (Jonathan; settings from W&B run config): q,k,v,o, rank 14,
+# the 12 even layers (0, 2, ..., 22), 946,176 trainable parameters. Otherwise identical to lora_qkvo_r7.yaml.
+run:
+  name: qkvo_r14_even12
+prompt:
+  template: steps_example_train
+lora:
+  r: 14
+  alpha: 28
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+  layers: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+grpo:
+  steps: 900
+  max_completion_length: 128
+  max_prompt_length: 512
+eval:
+  every_steps: 100
+  max_new_tokens: 128
+wandb:
+  group: exp_lora_layers_sweep

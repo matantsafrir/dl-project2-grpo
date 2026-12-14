@@ -16,6 +16,7 @@ the command line: `--set grpo.beta=0.0 lora.r=4 run.name=beta0_r4`.
 | `cur_qkvo_r7.yaml` | exp07a: qkvo_r7 with curriculum order (easy -> medium -> hard) |
 | `round_hard_qkvo_r7.yaml`, `round_all_qkvo_r7.yaml` | exp07b/c: trained qkvo_r7 adapter + 600 steps on medium+hard / on all (control) |
 | `round_hardonly_qkvo_r7.yaml`, `round_hard_g8_qkvo_r7.yaml` | exp08a/b: the 7b round with hard questions only / with group size 8 |
+| `all_r5_top8.yaml`, `qkvo_r14_bot12.yaml`, `qkvo_r14_top12.yaml`, `qkvo_r14_even12.yaml`, `qv_r24_top12.yaml`, `qkvo_r11_top16.yaml` | LoRA layer placement (Jonathan): P2, 900 steps, LoRA on a subset of layers |
 | `qkvo_r11_top16_g8.yaml` | exp08r: rebuild of Jonathan's best (q,k,v,o r11 on layers 8-23, group size 8) |
 | `round_hard_qkvo_r11_top16_g8.yaml` | exp08c: the 7b round on the 8r model (start adapter set by the experiment script) |
 | `round3_hard_qkvo_r7.yaml`, `round3_medhard_qkvo_r7.yaml` | exp10: a third stage of 300 steps on 7b, hard only / medium + hard (control) |

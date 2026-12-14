@@ -67,9 +67,17 @@ Kaggle files: `experiments/06k_kaggle_submissions.sh`.
 | lora_mlp_r2 | `lora_mlp_r2.yaml` | gate,up,down | 2 | 829,440 | 98.0 | 100 | 99 | 95 | |
 | lora_all_r1 | `lora_all_r1.yaml` | all seven | 1 | 549,888 | 97.3 | 100 | 99 | 93 | |
 
-Layer placement (Jonathan, Torch L40S; `scripts/train.py --config <config>`):
-all_r5_top8 96.7, qkvo_r14_bot12 98.0, qkvo_r14_top12 98.0, qkvo_r14_even12 98.3, qv_r24_top12 98.7,
-qkvo_r11_top16 (q,k,v,o rank 11 on layers 8-23, 991,232 params) 99.0 (Kaggle 0.978).
+Layer placement (Jonathan, Torch L40S; `python scripts/train.py --config configs/<run>.yaml`, config = run name)
+→ `results/exp_lora_layers_sweep/`:
+
+| run | modules | layers | rank | params | all | easy | med | hard | Kaggle public |
+|---|---|---|---|---|---|---|---|---|---|
+| all_r5_top8 | all seven | 16-23 | 5 | 916,480 | 96.7 | 100 | 97 | 93 | |
+| qkvo_r14_bot12 | q,k,v,o | 0-11 | 14 | 946,176 | 98.0 | 100 | 100 | 94 | |
+| qkvo_r14_top12 | q,k,v,o | 12-23 | 14 | 946,176 | 98.0 | 100 | 100 | 94 | |
+| qkvo_r14_even12 | q,k,v,o | even | 14 | 946,176 | 98.3 | 100 | 100 | 95 | |
+| qv_r24_top12 | q,v | 12-23 | 24 | 811,008 | 98.7 | 100 | 100 | 96 | |
+| qkvo_r11_top16 | q,k,v,o | 8-23 | 11 | 991,232 | 99.0 | 100 | 100 | 97 | 0.978 |
 
 ## Experiments 7, 8a, 10: training schedule (Table 4)
 All start from lora_qkvo_r7 (99.0%). A second or third round restarts the learning-rate schedule.
@@ -92,7 +100,7 @@ Group size G on qkvo_r11_top16 (Jonathan; batch size 2 × G/4, so each step stil
 
 | run | config | G | all | easy | med | hard | Kaggle public |
 |---|---|---|---|---|---|---|---|
-| qkvo_r11_top16 | (see Experiment 6) | 4 | 99.0 | 100 | 100 | 97 | 0.978 |
+| qkvo_r11_top16 | `qkvo_r11_top16.yaml` | 4 | 99.0 | 100 | 100 | 97 | 0.978 |
 | **qkvo_r11_top16_g8** | `qkvo_r11_top16_g8.yaml` | 8 | 99.0 | 100 | 100 | 97 | 0.994 |
 | qkvo_r11_top16_g12 | `qkvo_r11_top16_g12.yaml` | 12 | 99.0 | 100 | 100 | 97 | |
 

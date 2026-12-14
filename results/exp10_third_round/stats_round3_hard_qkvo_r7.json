@@ -1,0 +1,11 @@
+{
+  "trainable_parameters": 946176,
+  "train_seconds": 1521.698874432,
+  "peak_allocated_gib_train": 1.422989845275879,
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "steps": 300,
+  "prompts_seen": 600,
+  "seed": 42,
+  "final_val_accuracy": 0.99,
+  "wandb_url": "https://forge.coreweave.com/wandb/the_distillers/dl-project2-grpo/runs/ji2m0cka"
+}

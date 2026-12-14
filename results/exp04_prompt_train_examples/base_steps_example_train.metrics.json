@@ -1,0 +1,78 @@
+{
+  "n": 300,
+  "invalid_rate": 0.46,
+  "truncated_rate": 0.006666666666666667,
+  "mean_tokens": 33.59,
+  "format_counts": {
+    "no_final": 138,
+    "ok": 162
+  },
+  "accuracy": 0.30333333333333334,
+  "by_difficulty": {
+    "easy": {
+      "acc": 0.0,
+      "n": 100
+    },
+    "hard": {
+      "acc": 0.88,
+      "n": 100
+    },
+    "medium": {
+      "acc": 0.03,
+      "n": 100
+    }
+  },
+  "by_template": {
+    "(N - N) * N": {
+      "acc": 0.98,
+      "n": 50
+    },
+    "N * N": {
+      "acc": 0.04,
+      "n": 50
+    },
+    "N * N - N": {
+      "acc": 0.78,
+      "n": 50
+    },
+    "N + N": {
+      "acc": 0.0,
+      "n": 50
+    },
+    "N + N * N": {
+      "acc": 0.02,
+      "n": 50
+    },
+    "N - N": {
+      "acc": 0.0,
+      "n": 50
+    }
+  },
+  "wrong_but_valid_rate": 0.23666666666666666,
+  "inference": {
+    "adapter": null,
+    "prompt_template_name": "steps_example_train",
+    "prompt_template": {
+      "user": "Solve arithmetic step by step, one operation per line, following the order of operations (parentheses first, then multiplication, then addition and subtraction). To multiply two 2-digit numbers, split the second number into tens and ones. End with the final answer alone on the last line as FINAL: <integer>, and write nothing after it.\n\nExample: 36 * 53 - 69\n36 * 53 = 36 * 50 + 36 * 3 = 1800 + 108 = 1908\n1908 - 69 = 1839\nFINAL: 1839\n\nNow calculate {expression}.",
+      "system": null,
+      "examples": []
+    },
+    "max_new_tokens": 128,
+    "repetition_penalty": 1.0,
+    "decoding_overridden": [],
+    "batch_size": 32,
+    "data": "data/validation.csv",
+    "seconds": 24.9515408569996,
+    "lora_parameters": 0,
+    "python": "3.11.16",
+    "host": "b-19-138",
+    "git_commit": "6bd6408163d9c68a32f4d4e4c6fecf8250650721-dirty",
+    "slurm_job_id": "58334",
+    "torch": "2.7.1+cu118",
+    "transformers": "4.52.4",
+    "trl": "0.18.1",
+    "peft": "0.15.2",
+    "cuda": "11.8",
+    "gpu": "NVIDIA A100-SXM4-40GB"
+  }
+}

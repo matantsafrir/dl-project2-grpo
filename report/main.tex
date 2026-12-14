@@ -1,0 +1,361 @@
+% =====================================================================
+%  Deep Learning, Fall 2026 -- Project 2 report
+%  LoRA + GRPO for Arithmetic Reasoning (Qwen2.5-0.5B-Instruct <= 1M params)
+%
+%  Limits (from project2.pdf):
+%    * at most 8 pages INCLUDING figures, tables and references
+%    * names of all team members + public GitHub link on page 1
+%    * report all experiments, validation accuracy (overall + by difficulty),
+%      trainable parameter counts, peak allocated GPU memory, and elapsed time
+%
+%  Red text (\todo{...}) = remaining placeholders (e.g. final Kaggle private score
+%  after competition close on 2026-12-13, and optional exported figures).
+% =====================================================================
+
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{arrows.meta}
+\usepackage{booktabs}
+\usepackage[compact]{titlesec}
+\usepackage{flafter}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\graphicspath{{figures/}}
+
+% --- Writing aids (remove \todo before final submission) ---------------
+\newcommand{\todo}[1]{{\color{red}\textbf{[TODO: #1]}}}
+
+% --- Title -------------------------------------------------------------
+\title{Deep Learning Project 2: Arithmetic Reasoning with LoRA and GRPO}
+
+\author{
+  Matan Tsafrir \quad \texttt{mt6037} \and
+  Jonathan David \quad \texttt{yd3245}
+}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+  \textbf{Code:} \url{https://github.com/matantsafrir/dl-project2-grpo}\\[2pt]
+  \textbf{Kaggle:} The Distillers 2, Best public score: 0.99444 \quad \todo{Final private score \& rank after Dec 13}
+\end{center}
+
+% =====================================================================
+\begin{abstract}
+We fine-tuned Qwen2.5-0.5B-Instruct for integer arithmetic with a LoRA adapter under the 1M-parameter cap, trained with GRPO. Our final model reaches 99.33\% validation accuracy (100\% easy, 100\% medium, 98\% hard) and 0.994 on the Kaggle public leaderboard, against 46.7\% for the supplied baseline. Almost all of the gain came from one change: a prompt with a worked example that makes the model write out its steps, which gave GRPO something to reinforce (49\% $\rightarrow$ 98.3\%). The later steps (the LoRA setup, a second training round on harder questions, and a larger group size) together raised validation accuracy from 98.3\% to 99.33\%, three more questions answered correctly. Our final model gets only two validation questions wrong, each because of a single carry slip in one intermediate step, and none of the changes we tried fixed them.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+The goal of Project 2 is to teach Qwen2.5-0.5B-Instruct \citep{qwen2024qwen25} to answer integer arithmetic questions (addition, subtraction, multiplication and order of operations, at three levels of difficulty) using reinforcement learning. The base model stays frozen; we train a LoRA adapter \citep{hu2022lora} of at most one million parameters with GRPO \citep{shao2024deepseekmath}, which learns from a reward on each answer. Section~\ref{sec:method} describes how we designed and trained our model, step by step, Section~\ref{sec:results} reports our final model and its results, and Section~\ref{sec:lessons} sums up what we learned.
+
+% =====================================================================
+\section{Methodology}
+\label{sec:method}
+
+We started from the supplied GRPO baseline and asked, at each step, what limited it most. Every experiment changed one thing relative to the previous best setup and was judged on the validation set. We first looked at why the baseline barely learns (Section~\ref{sec:baseline}), which led us to redesign the prompt (Section~\ref{sec:prompts}). Next, we experimented with different allocations of our parameter budget (Section~\ref{sec:lora}), then changed the training schedule (Section~\ref{sec:schedule}) and the group size (Section~\ref{sec:groupsize}). Since rerunning the same recipe moved validation accuracy by up to 1 point (3 questions), we treated smaller differences as weak evidence and settled close calls with the Kaggle public score. When that tied too, we chose the setup we expected to generalize better, and explain why where it happens. Figure~\ref{fig:milestones} summarizes these steps.
+
+\subsection{The Baseline Model and Why It Stalls}
+\label{sec:baseline}
+
+The supplied baseline\footnote{LoRA on \texttt{q,v} with $r=8$, $\alpha=16$ (540,672 parameters), trained with GRPO in TRL \citep{vonwerra2022trl} (with Transformers \citep{wolf2020transformers} and PEFT \citep{mangrulkar2022peft}) for 150 steps of 2 questions $\times$ $G=4$ answers; AdamW, $\text{lr}=2\times10^{-5}$ with linear decay, KL coefficient 0.02, clipping 0.2, temperature 0.9; seed 42.} trains for 150 steps and scores 46.7\% on validation, barely above the frozen base model (46.0\%; Table~\ref{tab:baseline}). Both answer in about 7 tokens: a bare \texttt{FINAL: <guess>} with no intermediate steps.
+
+We made three simple changes. First, the baseline sees only 300 of the 1,800 training questions (150 steps of 2), so we increased training to 900 steps, one full pass. Second, we raised the answer limit from 64 to 128 new tokens, the maximum the rules allow, so longer answers are not cut off. Third, we turned off Qwen's default repetition penalty (1.1) at evaluation. It discourages repeating digits, which arithmetic does constantly, and TRL samples without it during training, so evaluation behaved differently from training.
+
+The impact was marginal: training for 900 steps alone (\texttt{baseline\_900}) reached 50.0\%, and all three changes together (\texttt{easy\_wins}) 49.0\%, a difference within noise. We chose the \texttt{easy\_wins} setup for all later runs because we planned to make the model write out intermediate steps, which needs longer answers, and \texttt{easy\_wins} allows them.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{llcccccc}
+\toprule
+& & \multicolumn{4}{c}{Validation acc.\ (\%)} & & \\
+\cmidrule(lr){3-6}
+Run & Setup & All & Easy & Med & Hard & \begin{tabular}[b]{@{}c@{}}Invalid\\ (\%)\end{tabular} & \begin{tabular}[b]{@{}c@{}}Mean ans.\\ length\end{tabular} \\
+\midrule
+Frozen base model    & No training                                & 46.0 & 96 & 40 & 2 & 3.7 & $\sim$7 \\
+\texttt{baseline}    & 150 steps, 64 tokens, rep.\ penalty 1.1 & 46.7 & 97 & 41 & 2 & 0.0 & $\sim$7 \\
+\texttt{baseline\_900}& 900 steps, 64 tokens, rep.\ penalty 1.1   & 50.0 & 98 & 48 & 4 & 0.0 & $\sim$7 \\
+\texttt{easy\_wins}  & 900 steps, 128 tokens, no rep.\ penalty    & 49.0 & 98 & 46 & 3 & 0.3 & $\sim$7 \\
+\bottomrule
+\end{tabular}
+\caption{Validation accuracy of the frozen base model and the supplied baseline, before and after the three simple changes. All use the starter prompt and the starter LoRA (\texttt{q,v}, $r=8$, 540,672 parameters).}
+\label{tab:baseline}
+\end{table}
+
+\paragraph{Why it stalls.} The starter prompt's only example answer is a bare \texttt{FINAL: 42}, so the model answers every question with a guess, without intermediate steps. GRPO learns only from differences in reward between the answers in a group. On questions the model cannot guess, all answers are wrong and get the same reward, so there is nothing to learn from, and the model never discovers that writing out intermediate steps helps. To get past this, the prompt itself has to make the model show its work.
+
+\subsection{Prompt Engineering}
+\label{sec:prompts}
+
+To make the model write out intermediate steps before the \texttt{FINAL:} line, we compared three prompts against the starter prompt (P0), all trained with the \texttt{easy\_wins} setup (900 steps, 128 tokens, no repetition penalty):
+\begin{itemize}
+  \setlength{\itemsep}{2pt}
+  \item \textbf{P1 (instructions only):} the prompt asks the model to write one operation per line, follow the order of operations, and end with \texttt{FINAL: <integer>} alone on the last line. It gives no example.
+  \item \textbf{P2 (instructions + one worked example)}\footnote{The exact P2 prompt (\texttt{steps\_example\_train}):\\
+{\ttfamily Solve arithmetic step by step, one operation per line, following the order of operations (parentheses first, then multiplication, then addition and subtraction). To multiply two 2-digit numbers, split the second number into tens and ones. End with the final answer alone on the last line as FINAL: <integer>, and write nothing after it.\\[2pt]
+Example: 36 * 53 - 69\\
+36 * 53 = 36 * 50 + 36 * 3 = 1800 + 108 = 1908\\
+1908 - 69 = 1839\\
+FINAL: 1839\\[2pt]
+Now calculate \{expression\}.}}\textbf{:} the same instructions, plus ``to multiply two 2-digit numbers, split the second number into tens and ones'', and one worked example in the same message.
+  \item \textbf{P3 (instructions + two examples as chat turns):} the same instructions as a system message, and two training questions (\texttt{36 * 53 - 69} and \texttt{13 + 7 * 8}) solved in earlier chat turns.
+\end{itemize}
+All worked examples are questions from the training set, so the prompts add no new training data.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcccccccc}
+\toprule
+& \multicolumn{8}{c}{Validation acc.\ (\%)} \\
+\cmidrule(lr){2-9}
+& \multicolumn{4}{c}{Before GRPO} & \multicolumn{4}{c}{After GRPO} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9}
+Prompt & All & Easy & Med & Hard & All & Easy & Med & Hard \\
+\midrule
+P0 (starter)                        & 46.0 & 96 & 40  & 2  & 49.0 & 98  & 46  & 3  \\
+P1 (instructions only)              & 45.7 & 93 & 42  & 2  & 49.7 & 97  & 48  & 4  \\
+P2 (instructions + one example)     & 30.3 & 0  & 3   & 88 & 98.3 & 100 & 100 & 95 \\
+P3 (instructions + two chat turns)  & 91.0 & 92 & 100 & 81 & 95.3 & 100 & 100 & 86 \\
+\bottomrule
+\end{tabular}
+\caption{Validation accuracy (\%) with each prompt, before GRPO and after 900 steps of GRPO (\texttt{easy\_wins} setup, starter LoRA). P2 scored 0.97777 on the Kaggle public leaderboard.}
+\label{tab:prompts}
+\end{table}
+
+Table~\ref{tab:prompts} shows two lessons. First, instructions alone (P1) change nothing: the model stays a 7-token guesser. Second, accuracy before GRPO is a poor guide to accuracy after it. P3 starts at 91\% but ends at 95.3\%. P2 starts at only 30\%, because the untrained model copies the multiplication example even into easy additions (0\% on easy). GRPO fixes this within 200 steps, and P2 ends at 98.3\% with no invalid answers. P2's advantage is on hard questions (95\% vs.\ 86\%). P2 became our prompt for all later runs.
+
+\paragraph{Finer steps.}
+Later, we checked every intermediate step our models wrote and found that most slips were in two kinds of steps: multiplying by a multiple of ten (e.g.\ $57 \times 70 = 4090$) and 4-digit additions (e.g.\ $2880 + 192 = 2072$). We tried addressing these steps in P2's worked example (e.g.\ $36 \times 50 = 36 \times 5 \times 10$). This did not help: after GRPO, the best variant reached 98.0\%, against 99.0\% with P2. We kept P2.
+
+\subsection{LoRA Budget: Module Placement, Rank, and Layer Selection}
+\label{sec:lora}
+
+Under the cap, the main LoRA design choice is a trade-off. Each adapted matrix $W \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$ adds $r(d_{\text{in}} + d_{\text{out}})$ parameters, so adapting more matrices, or more layers, forces a lower rank $r$. In Qwen2.5-0.5B (24 layers, hidden size 896), \texttt{q} and \texttt{o} are $896 \times 896$, \texttt{k} and \texttt{v} are only $896 \times 128$ (keys and values are shared across query heads), and the three MLP matrices are $896 \times 4864$. Over all 24 layers, each choice of matrices costs a fixed number of parameters per unit of rank, which sets the largest rank that fits under the cap:
+\begin{itemize}
+  \setlength{\itemsep}{1pt}
+  \item \texttt{q,v}: 67,584 parameters per unit of rank, so at most $r=14$ (946,176 parameters)
+  \item \texttt{q,k,v,o}: 135,168 per unit of rank, so at most $r=7$ (946,176)
+  \item MLP (\texttt{gate, up, down}): 414,720 per unit of rank, so at most $r=2$ (829,440)
+  \item all seven: 549,888 per unit of rank, so at most $r=1$ (549,888)
+\end{itemize}
+Adapting only $k$ of the 24 layers scales these costs by $k/24$ and allows a higher rank; for example, \texttt{q,k,v,o} on 16 layers allows $r=11$ (991,232 parameters).
+
+\begin{table}[h]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lllrrcccc}
+\toprule
+& & & & & \multicolumn{3}{c}{Validation acc.\ (\%)} & Kaggle \\
+\cmidrule(lr){6-8}
+Run & Modules & Layers & $r$ & Params & All & Med & Hard & acc. \\
+\midrule
+\multicolumn{9}{l}{\textit{All 24 layers}} \\
+\texttt{p2t\_example\_train} & \texttt{q,v} (starter) & all & 8  & 540,672 & 98.3 & 100 & 95 & 0.978 \\
+\texttt{lora\_qv\_r14}       & \texttt{q,v}       & all & 14 & 946,176 & 98.7 & 100 & 96 & 0.989 \\
+\textbf{\texttt{lora\_qkvo\_r7}} & \textbf{\texttt{q,k,v,o}} & \textbf{all} & \textbf{7} & \textbf{946,176} & \textbf{99.0} & \textbf{100} & \textbf{97} & \textbf{0.989} \\
+\texttt{lora\_mlp\_r2}       & MLP                & all & 2  & 829,440 & 98.0 & 99  & 95 & -- \\
+\texttt{lora\_all\_r1}       & all seven          & all & 1  & 549,888 & 97.3 & 99  & 93 & -- \\
+\midrule
+\multicolumn{9}{l}{\textit{Subset of layers}} \\
+\texttt{all\_r5\_top8}       & all seven          & 16--23 (8)  & 5  & 916,480 & 96.7 & 97  & 93 & -- \\
+\texttt{qkvo\_r14\_bot12}    & \texttt{q,k,v,o}   & 0--11 (12)  & 14 & 946,176 & 98.0 & 100 & 94 & -- \\
+\texttt{qkvo\_r14\_top12}    & \texttt{q,k,v,o}   & 12--23 (12) & 14 & 946,176 & 98.0 & 100 & 94 & -- \\
+\texttt{qkvo\_r14\_even12}   & \texttt{q,k,v,o}   & even (12)   & 14 & 946,176 & 98.3 & 100 & 95 & -- \\
+\texttt{qv\_r24\_top12}      & \texttt{q,v}       & 12--23 (12) & 24 & 811,008 & 98.7 & 100 & 96 & -- \\
+\texttt{qkvo\_r11\_top16}    & \texttt{q,k,v,o}   & 8--23 (16)  & 11 & 991,232 & 99.0 & 100 & 97 & 0.978 \\
+\bottomrule
+\end{tabular}
+\caption{Validation accuracy (\%) for each LoRA setup (P2 prompt, 900 steps, $\alpha=2r$). Easy is 100\% in every run. Bold: the setup we kept.}
+\label{tab:lora}
+\end{table}
+
+Every attention-only setup ended at 98--99\% on validation, so most differences in Table~\ref{tab:lora} are within noise. Setups that adapt the MLP did worse. They learned more slowly (87--90\% after 100 steps, against 94--95\% for the attention-only setups) and ended lower, and one sometimes got stuck repeating a line (\texttt{79 * 9 = 79 * 9 = ...}). Among attention-only setups, \texttt{q,k,v,o} with rank 7 tied \texttt{q,v} with rank 14 on validation (99.0\% vs.\ 98.7\%) and on Kaggle (0.989 each). We kept \texttt{q,k,v,o} with rank 7 (\texttt{lora\_qkvo\_r7}) because it fixed 2 of P2's wrong questions and broke none, while \texttt{q,v} rank 14 fixed 2 and broke 1. Adapting fewer layers at a higher rank did not help either. The best such setup, \texttt{q,k,v,o} with rank 11 on the top 16 layers, tied on validation (99.0\%) but scored lower on Kaggle (0.978 vs.\ 0.989), so we kept rank 7 on all 24 layers. We did try to use this setup later, when we experimented with changing the group size (Section~\ref{sec:groupsize}). In all five all-layer runs, the same three hard questions were wrong, so changing LoRA was not fixing the remaining slips; this led us to look at how GRPO trains.
+
+\subsection{Training Schedule}
+\label{sec:schedule}
+
+With the prompt and LoRA fixed, our best model was \texttt{lora\_qkvo\_r7} (99.0\%, Table~\ref{tab:lora}), and all its remaining errors were slips on hard questions. We tried two ways to give hard questions more weight in training (Table~\ref{tab:schedule}).
+
+\paragraph{Curriculum.} Ordering the training questions easy $\rightarrow$ medium $\rightarrow$ hard in a single pass did worse (97.3\%). Hard questions came only in the last third of training, when the learning rate had already decayed, and the run broke 5 questions that the shuffled run got right.
+
+\paragraph{A second round.} Instead, we continued training \texttt{lora\_qkvo\_r7} for 600 more steps on medium and hard questions only, with the learning rate restarted. This reached 99.33\% (Kaggle 0.994 vs.\ 0.989): it fixed one question and broke none. To check that the focus mattered, and not just the extra training, we ran the same round on all questions (98.7\%) and on hard questions only (99.0\%, losing one medium question). A third round, on hard or on medium and hard questions, made things worse (99.0\% and 98.3\%). The medium + hard second round became our training schedule.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llcccc}
+\toprule
+& & \multicolumn{3}{c}{Validation acc.\ (\%)} & Kaggle \\
+\cmidrule(lr){3-5}
+Run & Training & All & Med & Hard & acc. \\
+\midrule
+\texttt{lora\_qkvo\_r7}            & 900 steps, shuffled (start)               & 99.0 & 100 & 97 & 0.989 \\
+\texttt{cur\_qkvo\_r7}             & 900 steps, easy $\rightarrow$ medium $\rightarrow$ hard & 97.3 & 98 & 94 & -- \\
+\texttt{round\_all\_qkvo\_r7}      & start + 600 on all                        & 98.7 & 99 & 97 & -- \\
+\texttt{round\_hardonly\_qkvo\_r7} & start + 600 on hard                       & 99.0 & 99 & 98 & -- \\
+\textbf{\texttt{round\_hard\_qkvo\_r7}} & \textbf{start + 600 on medium + hard} & \textbf{99.33} & \textbf{100} & \textbf{98} & \textbf{0.994} \\
+\texttt{round3\_hard\_qkvo\_r7}    & above + 300 on hard                       & 99.0 & 100 & 97 & -- \\
+\texttt{round3\_medhard\_qkvo\_r7} & above + 300 on medium + hard              & 98.3 & 99 & 96 & -- \\
+\bottomrule
+\end{tabular}
+\caption{Validation accuracy (\%) for each training schedule (P2 prompt, \texttt{q,k,v,o} rank 7). Easy is 100\% in every run. Bold: the schedule we kept.}
+\label{tab:schedule}
+\end{table}
+
+\subsection{Group Size}
+\label{sec:groupsize}
+
+Once the model is right about 99\% of the time, most groups of answers are all correct, get the same reward, and teach GRPO nothing. We expected a larger group to help, because it is more likely to contain a mistake to learn from, and its average reward, against which each answer is judged, is a better estimate of how well the model does on that question.
+
+We first tested $G = 4$, 8 and 12 on the rank-11, 16-layer setup from Table~\ref{tab:lora}, keeping 2 questions per step (Table~\ref{tab:groupsize}). All three reached 99.0\% on validation. On Kaggle, $G = 8$ beat $G = 4$ (0.994 vs.\ 0.978, 3 questions). $G = 12$ gave no further gain. We then reran the second training round from Section~\ref{sec:schedule} (600 more steps on medium and hard questions) with $G = 8$ (\texttt{round\_hard\_g8\_qkvo\_r7}). It tied the $G = 4$ version (\texttt{round\_hard\_qkvo\_r7}) on everything: the same two wrong validation questions and the same Kaggle score (0.994). With no data left to separate them, we chose $G = 8$, because it won on Kaggle in the first round and we expected it to give a more reliable learning signal. \texttt{round\_hard\_g8\_qkvo\_r7} is our final model.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llccccc}
+\toprule
+& & & \multicolumn{3}{c}{Validation acc.\ (\%)} & Kaggle \\
+\cmidrule(lr){4-6}
+Run & Training & $G$ & All & Med & Hard & acc. \\
+\midrule
+\multicolumn{7}{l}{\textit{First round (\texttt{q,k,v,o} rank 11, top 16 layers)}} \\
+\texttt{qkvo\_r11\_top16}     & 900 steps on all & 4  & 99.0 & 100 & 97 & 0.978 \\
+\textbf{\texttt{qkvo\_r11\_top16\_g8}} & \textbf{900 steps on all} & \textbf{8} & \textbf{99.0} & \textbf{100} & \textbf{97} & \textbf{0.994} \\
+\texttt{qkvo\_r11\_top16\_g12}& 900 steps on all & 12 & 99.0 & 100 & 97 & -- \\
+\midrule
+\multicolumn{7}{l}{\textit{Second round (from \texttt{lora\_qkvo\_r7})}} \\
+\texttt{round\_hard\_qkvo\_r7} & + 600 on medium + hard & 4 & 99.33 & 100 & 98 & 0.994 \\
+\textbf{\texttt{round\_hard\_g8\_qkvo\_r7}} & \textbf{+ 600 on medium + hard} & \textbf{8} & \textbf{99.33} & \textbf{100} & \textbf{98} & \textbf{0.994} \\
+\bottomrule
+\end{tabular}
+\caption{Validation accuracy (\%) for each group size, with 2 questions per step. Easy is 100\% in every run. Bold: our final models submitted to Kaggle.}
+\label{tab:groupsize}
+\end{table}
+
+\subsection{Hitting a Wall}
+\label{sec:wall}
+
+At this point, two validation questions (\texttt{57*79-22}, \texttt{48*64-67}) were wrong in every model. We wanted to fix them in a way that generalizes, without tailoring anything to these two questions. We tried the finer steps (Section~\ref{sec:prompts}), a third round (Section~\ref{sec:schedule}), a larger group (Section~\ref{sec:groupsize}), and different LoRA designs. \texttt{qkvo\_r11\_top16\_g8} reached 99.0\% on validation and the same Kaggle score as our final model (0.994), and adding our second round to it did not help (98.3\%). By now, we were convinced we had reached the limit of what we could achieve, and measure, with this data. Since very different setups ended with the same score and the same errors, we chose \texttt{qkvo\_r11\_top16\_g8} as our second Kaggle submission.
+
+\paragraph{Reward.} We did not change the reward: once P2 removed invalid answers, the format credit no longer mattered, and rewarding correct intermediate steps would have required hand-coded arithmetic in training, which we judged against the rules.
+
+\begin{figure}[H]
+\centering
+\input{figures/milestones.tex}
+\caption{Validation accuracy and Kaggle public score (as \%) after each step we kept. Kaggle values are in italics. \texttt{baseline\_900} is the supplied recipe trained for 900 steps. The runner-up (right, diamonds) is a separate design, not a step in the sequence (Section~\ref{sec:wall}).}
+\label{fig:milestones}
+\end{figure}
+
+% =====================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Final Models and Compute Summary}
+Table~\ref{tab:final} summarizes our final model and the runner-up (Section~\ref{sec:wall}).
+
+\begin{table}[h]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lp{6.1cm}p{4.95cm}@{}}
+\toprule
+ & \textbf{Final:}\newline \textbf{\texttt{round\_hard\_g8\_qkvo\_r7}} & Runner-up:\newline \texttt{qkvo\_r11\_top16\_g8} \\
+\midrule
+LoRA & \texttt{q,k,v,o}, $r=7$, $\alpha=14$, all 24 layers & \texttt{q,k,v,o}, $r=11$, $\alpha=22$, layers 8--23 \\
+Trainable parameters & 946,176 & 991,232 \\
+Training & 900 steps on all ($G=4$), then 600 on medium + hard ($G=8$) & 900 steps on all ($G=8$) \\
+GPU & NVIDIA A100 (40 GB) & NVIDIA L40S \\
+Training time & 62 + 43 min & 20.5 min \\
+Peak GPU memory & 1.89 GiB & 1.87 GiB \\
+Validation (all/easy/med/hard) & 99.33 / 100 / 100 / 98 & 99.0 / 100 / 100 / 97 \\
+Kaggle public & 0.994 (179/180) & 0.994 (179/180) \\
+Kaggle private & \todo{after Dec 13} & \todo{after Dec 13} \\
+\bottomrule
+\end{tabular}
+\caption{Our final model and the runner-up. Training times are not comparable across GPUs; our runs also evaluated on the validation set every 100 steps. The runner-up needs one training round instead of two (900 vs.\ 1,500 steps).}
+\label{tab:final}
+\end{table}
+
+\subsection{Base Model, Supplied Baseline and Our Model}
+\label{sec:comparison}
+
+Table~\ref{tab:comparison} compares our final model with the frozen base model (no training) and the supplied GRPO baseline (the starter kit's recipe, Section~\ref{sec:baseline}). The supplied baseline barely improves on the base model (46.7\% vs.\ 46.0\%); our model reaches 99.33\%, with almost all of the gain on medium and hard questions. The prompt alone does not explain the gain: without GRPO, our prompt scores only 30.3\% (Table~\ref{tab:prompts}).
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrcccc}
+\toprule
+& & \multicolumn{4}{c}{Validation acc.\ (\%)} \\
+\cmidrule(lr){3-6}
+Model & Trainable params & All & Easy & Med & Hard \\
+\midrule
+Frozen base model (starter prompt) & 0 & 46.0 & 96 & 40 & 2 \\
+Supplied GRPO baseline (150 steps, starter prompt) & 540,672 & 46.7 & 97 & 41 & 2 \\
+\textbf{Ours (\texttt{round\_hard\_g8\_qkvo\_r7})} & \textbf{946,176} & \textbf{99.33} & \textbf{100} & \textbf{100} & \textbf{98} \\
+\bottomrule
+\end{tabular}
+\caption{Validation accuracy (\%) of the frozen base model, the supplied GRPO baseline and our final model.}
+\label{tab:comparison}
+\end{table}
+
+\subsection{Training Reward}
+\label{sec:reward}
+
+Figure~\ref{fig:reward} shows the training reward and validation accuracy over training steps, for our final model and for \texttt{easy\_wins}, which uses the starter prompt and starter LoRA. With the starter prompt, the reward stays around 0.5 and validation accuracy near 49\% for the whole run: the model keeps guessing, and GRPO has little to learn from. With our prompt, almost all of the learning happens in the first 100 steps: the reward rises from below 0.3 to about 0.9, and validation accuracy from 30\% to 94\%, as GRPO stops the model from copying the worked example into easy questions (Section~\ref{sec:prompts}). After that, both level off. The second round ends at 99.33\%, one hard question above the first round's 99.0\%.
+
+\begin{figure}[H]
+\centering
+\input{figures/training_reward.tex}
+\caption{Training reward (top; 55-step moving average) and validation accuracy every 100 steps (bottom) of our final model and of \texttt{easy\_wins} (starter prompt, \texttt{q,v} rank 8, one round).}
+\label{fig:reward}
+\end{figure}
+
+\subsection{Successes and Failures}
+\label{sec:examples}
+
+\paragraph{Successes.} Our final model answers all easy and medium validation questions and 98\% of hard ones correctly. On hard questions it follows the prompt's method, e.g.\ \texttt{66 * 78 - 26}: \texttt{66 * 78 = 66 * 70 + 66 * 8 = 4620 + 528 = 5148}, then \texttt{5148 - 26 = 5122}. On easy questions it answers in one line, e.g.\ \texttt{69 - 41 = 28}.
+
+\paragraph{Failures.} Our model gets only two validation questions wrong. Both follow the same method but slip on one step, by exactly 100 or 1000: \texttt{57 * 70 = 4090} (instead of 3990) in \texttt{57 * 79 - 22}, and \texttt{2880 + 192 = 2072} (instead of 3072) in \texttt{48 * 64 - 67}. Every other step is correct, so a single carry error decides the answer.
+
+% =====================================================================
+\section{Lessons Learned}
+\label{sec:lessons}
+\begin{itemize}
+  \setlength{\itemsep}{2pt}
+  \item \textbf{The prompt mattered more than anything else.} GRPO can only reinforce what the model already does sometimes. With the starter prompt it never wrote out intermediate steps, so longer training barely helped (49\%), while one worked example in the prompt took it to 98.3\% (Sections~\ref{sec:baseline}--\ref{sec:prompts}).
+  \item \textbf{Accuracy before GRPO is a poor guide to accuracy after it.} The prompt that scored best untrained (P3, 91\%) ended below the one that scored worst (P2, 30\%), so prompts should be judged by the behaviour they produce, not by their untrained score.
+  \item \textbf{Near 99\%, the validation set can barely tell models apart.} One question is worth 0.33 points, and rerunning the same recipe moved accuracy by 1 point. We therefore used Kaggle to break ties, looked into intermediate steps, and judged changes by which and how many questions they fixed or broke. While relying on the public Kaggle split as a source of truth introduces the test-set overfitting bias discussed in class (meaning a slight drop should be expected on the private test set), it provided us an additional signal to decide which models we should rely on in the submission.
+  \item \textbf{The last errors resisted every change.} Once all remaining errors were single carry slips in 2-digit $\times$ 2-digit products, nothing we tried fixed them: not the prompt, the LoRA setup, the schedule or the group size (Section~\ref{sec:wall}).
+\end{itemize}
+
+\paragraph{Use of AI tools.} We used Claude Code to help write and debug our code, analyze run logs, draw the figures and edit the text of this report. We reviewed all code, checked every reported number against our run logs, and take full responsibility for the design decisions and conclusions.
+
+% =====================================================================
+\bibliographystyle{unsrtnat}
+{\small\bibliography{references}}
+
+\end{document}

@@ -1,0 +1,14 @@
+{
+  "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "dtype": "auto",
+  "attn_implementation": "sdpa",
+  "prompt_template_name": "steps_example_train",
+  "prompt_template": {
+    "user": "Solve arithmetic step by step, one operation per line, following the order of operations (parentheses first, then multiplication, then addition and subtraction). To multiply two 2-digit numbers, split the second number into tens and ones. End with the final answer alone on the last line as FINAL: <integer>, and write nothing after it.\n\nExample: 36 * 53 - 69\n36 * 53 = 36 * 50 + 36 * 3 = 1800 + 108 = 1908\n1908 - 69 = 1839\nFINAL: 1839\n\nNow calculate {expression}.",
+    "system": null,
+    "examples": []
+  },
+  "max_new_tokens": 128,
+  "repetition_penalty": 1.0,
+  "batch_size": 32
+}

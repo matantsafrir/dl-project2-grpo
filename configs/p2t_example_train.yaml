@@ -1,5 +1,5 @@
-# Experiment 4: P2-train ('steps_example_train'): identical to P2 (configs/p2_steps_example.yaml)
-# except that the worked example is a training-set question instead of a made-up one.
+# Experiment 4: prompt P2 ('steps_example_train'): P1's instructions plus one worked example,
+# a training-set question. easy_wins settings otherwise.
 run:
   name: p2t_example_train
 prompt:

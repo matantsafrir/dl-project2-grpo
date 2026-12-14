@@ -1,0 +1,1 @@
+{"step": 0, "accuracy": 0.99, "by_difficulty": {"easy": 1.0, "hard": 0.97, "medium": 1.0}, "by_template": {"(N - N) * N": 1.0, "N * N": 1.0, "N * N - N": 0.94, "N + N": 1.0, "N + N * N": 1.0, "N - N": 1.0}, "invalid_rate": 0.0, "truncated_rate": 0.0, "mean_tokens": 28.863333333333333, "n": 300}

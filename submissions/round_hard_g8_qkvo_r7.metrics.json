@@ -1,0 +1,35 @@
+{
+  "n": 600,
+  "invalid_rate": 0.0,
+  "truncated_rate": 0.0,
+  "mean_tokens": 28.865,
+  "format_counts": {
+    "ok": 600
+  },
+  "inference": {
+    "adapter": "runs/round_hard_g8_qkvo_r7-20261208-084243-j65865/adapter",
+    "prompt_template_name": "steps_example_train",
+    "prompt_template": {
+      "user": "Solve arithmetic step by step, one operation per line, following the order of operations (parentheses first, then multiplication, then addition and subtraction). To multiply two 2-digit numbers, split the second number into tens and ones. End with the final answer alone on the last line as FINAL: <integer>, and write nothing after it.\n\nExample: 36 * 53 - 69\n36 * 53 = 36 * 50 + 36 * 3 = 1800 + 108 = 1908\n1908 - 69 = 1839\nFINAL: 1839\n\nNow calculate {expression}.",
+      "system": null,
+      "examples": []
+    },
+    "max_new_tokens": 128,
+    "repetition_penalty": 1.0,
+    "decoding_overridden": [],
+    "batch_size": 32,
+    "data": "data/test.csv",
+    "seconds": 58.970138716000065,
+    "lora_parameters": 946176,
+    "python": "3.11.16",
+    "host": "b-20-5",
+    "git_commit": "532b03645d930477495d460f6b3cf8e38e628a14-dirty",
+    "slurm_job_id": "70811",
+    "torch": "2.7.1+cu118",
+    "transformers": "4.52.4",
+    "trl": "0.18.1",
+    "peft": "0.15.2",
+    "cuda": "11.8",
+    "gpu": "NVIDIA A100-SXM4-40GB"
+  }
+}

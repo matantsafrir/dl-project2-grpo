@@ -1,0 +1,62 @@
+% Milestones: validation accuracy and Kaggle public score (as %) after each step we kept.
+% Values from EXPERIMENTS.md / Kaggle. Needs \usepackage{pgfplots} and \usetikzlibrary{arrows.meta}.
+\begin{tikzpicture}
+\definecolor{val}{HTML}{257DE0}
+\definecolor{kag}{HTML}{F47230}
+\definecolor{axisgray}{HTML}{666666}
+\begin{axis}[
+  width=0.97\linewidth, height=5.2cm,
+  xmin=0.5, xmax=9.5, ymin=37, ymax=108,
+  xtick={1,...,9},
+  xticklabels={
+    {Frozen\\base model},
+    {Supplied\\baseline},
+    {\texttt{baseline}\\\texttt{\_900}},
+    {\texttt{easy}\\\texttt{\_wins}},
+    {+ P2\\prompt},
+    {+ \texttt{q,k,v,o}\\rank 7},
+    {+ second\\round},
+    {+ $G=8$\\(final)},
+    {Runner-up\\\texttt{qkvo\_r11}\\\texttt{\_top16\_g8}}},
+  xticklabel style={font=\scriptsize, align=center, text=axisgray},
+  ytick={40,50,60,70,80,90,100},
+  ylabel={Accuracy (\%)},
+  axis lines=left, axis line style={axisgray}, tick style={axisgray},
+  tick label style={font=\footnotesize, text=axisgray},
+  label style={font=\footnotesize},
+  ymajorgrids, grid style={axisgray!25, line width=0.3pt},
+  legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize, draw=axisgray!40, fill=white},
+  legend cell align=left,
+]
+\addplot[val, line width=1pt, mark=*, mark size=1.6pt] coordinates {
+  (1,46.0) (2,46.7) (3,50.0) (4,49.0) (5,98.3) (6,99.0) (7,99.33) (8,99.33)};
+\addplot[kag, line width=1pt, dotted, mark=o, mark size=1.8pt, mark options={solid}] coordinates {
+  (3,49.4) (4,51.1) (5,97.8) (6,98.9) (7,99.4) (8,99.4)};
+% runner-up: a separate design, not a step in the sequence (not connected)
+\addplot[val, only marks, mark=diamond*, mark size=2.4pt, forget plot] coordinates {(9,99.0)};
+\addplot[kag, only marks, mark=diamond, mark size=2.6pt, thick, forget plot] coordinates {(9,99.4)};
+\draw[axisgray, densely dotted, line width=0.4pt] (axis cs:8.5,37) -- (axis cs:8.5,105);
+\legend{Validation, Kaggle public}
+% value labels: validation upright, Kaggle in italics
+\begin{scope}[every node/.style={font=\scriptsize}]
+  \node[anchor=south] at (axis cs:1,47.2) {46.0};
+  \node[anchor=south] at (axis cs:2,47.9) {46.7};
+  \node[anchor=south] at (axis cs:3,51.2) {50.0};
+  \node[anchor=north] at (axis cs:4,47.8) {49.0};
+  \node[anchor=south] at (axis cs:5,99.5) {98.3};
+  \node[anchor=south] at (axis cs:6,100.2) {99.0};
+  \node[anchor=south] at (axis cs:7,100.5) {99.33};
+  \node[anchor=south] at (axis cs:8,100.5) {99.33};
+  \node[anchor=north, font=\scriptsize\itshape] at (axis cs:3,48.2) {49.4};
+  \node[anchor=south east, font=\scriptsize\itshape] at (axis cs:3.97,51.6) {51.1};
+  \node[anchor=north west, font=\scriptsize\itshape] at (axis cs:5.04,97.0) {97.8};
+  \node[anchor=north, font=\scriptsize\itshape] at (axis cs:6,97.7) {98.9};
+  \node[anchor=north, font=\scriptsize\itshape] at (axis cs:7,98.2) {99.4};
+  \node[anchor=north, font=\scriptsize\itshape] at (axis cs:8,98.2) {99.4};
+  \node[anchor=south] at (axis cs:9,100.2) {99.0};
+  \node[anchor=north, font=\scriptsize\itshape] at (axis cs:9,97.7) {99.4};
+\end{scope}
+\draw[-{Latex[length=2mm]}, axisgray, line width=0.6pt] (axis cs:3.55,78) -- (axis cs:4.75,92);
+\node[font=\scriptsize, anchor=east, align=right] at (axis cs:3.6,76) {Prompt engineering\\(Section~\ref{sec:prompts})};
+\end{axis}
+\end{tikzpicture}

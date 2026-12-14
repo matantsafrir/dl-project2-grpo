@@ -1,0 +1,79 @@
+{
+  "n": 300,
+  "invalid_rate": 0.15333333333333332,
+  "truncated_rate": 0.0,
+  "mean_tokens": 8.99,
+  "format_counts": {
+    "ok": 254,
+    "bad_value": 44,
+    "final_not_last": 2
+  },
+  "accuracy": 0.45666666666666667,
+  "by_difficulty": {
+    "easy": {
+      "acc": 0.93,
+      "n": 100
+    },
+    "hard": {
+      "acc": 0.02,
+      "n": 100
+    },
+    "medium": {
+      "acc": 0.42,
+      "n": 100
+    }
+  },
+  "by_template": {
+    "(N - N) * N": {
+      "acc": 0.04,
+      "n": 50
+    },
+    "N * N": {
+      "acc": 0.84,
+      "n": 50
+    },
+    "N * N - N": {
+      "acc": 0.0,
+      "n": 50
+    },
+    "N + N": {
+      "acc": 0.98,
+      "n": 50
+    },
+    "N + N * N": {
+      "acc": 0.0,
+      "n": 50
+    },
+    "N - N": {
+      "acc": 0.88,
+      "n": 50
+    }
+  },
+  "wrong_but_valid_rate": 0.39,
+  "inference": {
+    "adapter": null,
+    "prompt_template_name": "steps",
+    "prompt_template": {
+      "user": "Calculate {expression}.\nWork step by step: write one operation per line, following the order of operations (parentheses first, then multiplication, then addition and subtraction).\nAfter the working, write the final answer alone on the last line, in the form FINAL: <integer>\nDo not write anything after the FINAL line.",
+      "system": null,
+      "examples": []
+    },
+    "max_new_tokens": 128,
+    "repetition_penalty": 1.0,
+    "decoding_overridden": [],
+    "batch_size": 32,
+    "data": "data/validation.csv",
+    "seconds": 10.805401912999997,
+    "lora_parameters": 0,
+    "python": "3.11.16",
+    "host": "b-19-138",
+    "git_commit": "719555b4d1537c95928694fd9a345c189c1c80e6-dirty",
+    "slurm_job_id": "58334",
+    "torch": "2.7.1+cu118",
+    "transformers": "4.52.4",
+    "trl": "0.18.1",
+    "peft": "0.15.2",
+    "cuda": "11.8",
+    "gpu": "NVIDIA A100-SXM4-40GB"
+  }
+}

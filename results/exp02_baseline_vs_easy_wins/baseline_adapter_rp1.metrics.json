@@ -1,0 +1,80 @@
+{
+  "n": 300,
+  "invalid_rate": 0.02,
+  "truncated_rate": 0.0,
+  "mean_tokens": 6.833333333333333,
+  "format_counts": {
+    "ok": 294,
+    "bad_value": 6
+  },
+  "accuracy": 0.4633333333333333,
+  "by_difficulty": {
+    "easy": {
+      "acc": 0.96,
+      "n": 100
+    },
+    "hard": {
+      "acc": 0.03,
+      "n": 100
+    },
+    "medium": {
+      "acc": 0.4,
+      "n": 100
+    }
+  },
+  "by_template": {
+    "(N - N) * N": {
+      "acc": 0.06,
+      "n": 50
+    },
+    "N * N": {
+      "acc": 0.78,
+      "n": 50
+    },
+    "N * N - N": {
+      "acc": 0.0,
+      "n": 50
+    },
+    "N + N": {
+      "acc": 0.96,
+      "n": 50
+    },
+    "N + N * N": {
+      "acc": 0.02,
+      "n": 50
+    },
+    "N - N": {
+      "acc": 0.96,
+      "n": 50
+    }
+  },
+  "wrong_but_valid_rate": 0.5166666666666667,
+  "inference": {
+    "adapter": "runs/baseline-20261205-090251-j58231/adapter",
+    "prompt_template_name": "starter",
+    "prompt_template": {
+      "user": "Calculate {expression}. Use standard order of operations. Show brief working if helpful. End with a separate line FINAL: followed by the integer answer. For example: FINAL: 42",
+      "system": null
+    },
+    "max_new_tokens": 128,
+    "repetition_penalty": 1.0,
+    "decoding_overridden": [
+      "repetition_penalty None -> 1.0",
+      "max_new_tokens 64 -> 128"
+    ],
+    "batch_size": 32,
+    "data": "data/validation.csv",
+    "seconds": 7.305034350999904,
+    "lora_parameters": 540672,
+    "python": "3.11.16",
+    "host": "b-19-72",
+    "git_commit": "0030a55e6f42558e18790d096a5cc8b2d47271ae-dirty",
+    "slurm_job_id": "58231",
+    "torch": "2.7.1+cu118",
+    "transformers": "4.52.4",
+    "trl": "0.18.1",
+    "peft": "0.15.2",
+    "cuda": "11.8",
+    "gpu": "NVIDIA A100-SXM4-40GB"
+  }
+}

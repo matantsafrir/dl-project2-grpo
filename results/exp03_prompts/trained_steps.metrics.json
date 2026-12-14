@@ -1,0 +1,68 @@
+{
+  "n": 300,
+  "invalid_rate": 0.0033333333333333335,
+  "truncated_rate": 0.0,
+  "mean_tokens": 6.68,
+  "format_counts": {
+    "ok": 299,
+    "bad_value": 1
+  },
+  "accuracy": 0.49666666666666665,
+  "by_difficulty": {
+    "easy": {
+      "acc": 0.97,
+      "n": 100
+    },
+    "hard": {
+      "acc": 0.04,
+      "n": 100
+    },
+    "medium": {
+      "acc": 0.48,
+      "n": 100
+    }
+  },
+  "by_template": {
+    "(N - N) * N": {
+      "acc": 0.08,
+      "n": 50
+    },
+    "N * N": {
+      "acc": 0.94,
+      "n": 50
+    },
+    "N * N - N": {
+      "acc": 0.0,
+      "n": 50
+    },
+    "N + N": {
+      "acc": 0.98,
+      "n": 50
+    },
+    "N + N * N": {
+      "acc": 0.02,
+      "n": 50
+    },
+    "N - N": {
+      "acc": 0.96,
+      "n": 50
+    }
+  },
+  "wrong_but_valid_rate": 0.5,
+  "inference": {
+    "base_model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "dtype": "auto",
+    "attn_implementation": "sdpa",
+    "prompt_template_name": "steps",
+    "prompt_template": {
+      "user": "Calculate {expression}.\nWork step by step: write one operation per line, following the order of operations (parentheses first, then multiplication, then addition and subtraction).\nAfter the working, write the final answer alone on the last line, in the form FINAL: <integer>\nDo not write anything after the FINAL line.",
+      "system": null,
+      "examples": []
+    },
+    "max_new_tokens": 128,
+    "repetition_penalty": 1.0,
+    "batch_size": 32,
+    "adapter": "/scratch/mt6037/dl-project2-grpo/runs/p1_steps-20261205-113106-j58334/adapter",
+    "decoding_overridden": false
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "trainable_parameters": 946176,
+  "train_seconds": 3697.286984872,
+  "peak_allocated_gib_train": 1.423896312713623,
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "steps": 900,
+  "prompts_seen": 1800,
+  "seed": 42,
+  "final_val_accuracy": 0.99,
+  "wandb_url": "https://forge.coreweave.com/wandb/the_distillers/dl-project2-grpo/runs/pzdpvx46"
+}
